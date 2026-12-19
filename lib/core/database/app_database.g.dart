@@ -4317,6 +4317,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoryRulesTable categoryRules = $CategoryRulesTable(this);
   late final $AiUsagesTable aiUsages = $AiUsagesTable(this);
   late final $SyncPeersTable syncPeers = $SyncPeersTable(this);
+  late final Index idxCategoryParentId = Index(
+    'idx_category_parent_id',
+    'CREATE INDEX idx_category_parent_id ON category (parent_id)',
+  );
+  late final Index idxReceiptUserId = Index(
+    'idx_receipt_user_id',
+    'CREATE INDEX idx_receipt_user_id ON receipt (user_id)',
+  );
+  late final Index idxReceiptItemReceiptId = Index(
+    'idx_receipt_item_receipt_id',
+    'CREATE INDEX idx_receipt_item_receipt_id ON receipt_item (receipt_id)',
+  );
+  late final Index idxReceiptItemCategoryId = Index(
+    'idx_receipt_item_category_id',
+    'CREATE INDEX idx_receipt_item_category_id ON receipt_item (category_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4330,6 +4346,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categoryRules,
     aiUsages,
     syncPeers,
+    idxCategoryParentId,
+    idxReceiptUserId,
+    idxReceiptItemReceiptId,
+    idxReceiptItemCategoryId,
   ];
 }
 

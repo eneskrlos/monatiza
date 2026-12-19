@@ -45,6 +45,7 @@ class Users extends Table with SyncedColumns {
 }
 
 @DataClassName('Category')
+@TableIndex(name: 'idx_category_parent_id', columns: {#parentId})
 class Categories extends Table with SyncedColumns {
   @override
   String get tableName => 'category';
@@ -58,6 +59,7 @@ class Categories extends Table with SyncedColumns {
 }
 
 @DataClassName('Receipt')
+@TableIndex(name: 'idx_receipt_user_id', columns: {#userId})
 class Receipts extends Table with SyncedColumns {
   @override
   String get tableName => 'receipt';
@@ -87,6 +89,8 @@ class Receipts extends Table with SyncedColumns {
 }
 
 @DataClassName('ReceiptItem')
+@TableIndex(name: 'idx_receipt_item_receipt_id', columns: {#receiptId})
+@TableIndex(name: 'idx_receipt_item_category_id', columns: {#categoryId})
 class ReceiptItems extends Table with SyncedColumns {
   @override
   String get tableName => 'receipt_item';

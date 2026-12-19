@@ -45,6 +45,25 @@ void main() {
     }
   });
 
+  test('creates the indexes used instead of foreign keys', () async {
+    final rows = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index'",
+        )
+        .get();
+    final names = rows.map((r) => r.read<String>('name')).toSet();
+
+    expect(
+      names,
+      containsAll(<String>[
+        'idx_receipt_item_receipt_id',
+        'idx_receipt_item_category_id',
+        'idx_category_parent_id',
+        'idx_receipt_user_id',
+      ]),
+    );
+  });
+
   test('sync_peer is local and has no common columns', () async {
     final cols = await db.customSelect("PRAGMA table_info('sync_peer')").get();
     final colNames = cols.map((r) => r.read<String>('name')).toSet();

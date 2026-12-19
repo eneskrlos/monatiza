@@ -33,6 +33,8 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-25 | 19/12/2026 | El servidor propio (Spring Boot + PostgreSQL) queda fuera del MVP como pendiente futuro, solo si se usa un servidor externo. El acceso a datos siempre es por interfaces de repositorio (`domain/`) con la implementación en `data/`, para facilitar esa migración | Pedido de Ernes |
 | D-26 | 19/12/2026 | Se elimina la columna `ai_usage.estimated_cost_usd`: con el plan gratuito de Gemini no hay costo que estimar. `ai_usage` guarda solo `input_tokens` y `output_tokens` | Gemini gratis (D-20); el costo no aplica |
 | D-27 | 19/12/2026 | Cifrado de la base con **SQLite3MultipleCiphers** vía el build hook de `sqlite3` (`hooks: user_defines: sqlite3: source: sqlite3mc`) y `PRAGMA key`. Se descartan `sqlcipher_flutter_libs` y `sqlite3_flutter_libs` (EOL). Paquetes nuevos autorizados para T-02: `drift_dev`, `build_runner`, `path_provider` | Forma recomendada en drift 2.32+; coincide con el plan |
+| D-28 | 19/12/2026 | **Sin claves foráneas** en la base (el borrado lógico y la fusión por HLC insertan filas en cualquier orden). En su lugar, índices en `receipt_item.receipt_id`, `receipt_item.category_id`, `category.parent_id` y `receipt.user_id`. La integridad referencial se valida en los repositorios (`data/`) | Evitar que las FK estrictas rompan la sincronización |
+| D-29 | 19/12/2026 | Columnas de enums guardadas como **TEXT** con los valores del plan (`ADMIN`, `QR`, `APP_OCR`, …). Los enums tipados viven en el `domain/` de cada módulo | Faltaba definir la representación |
 
 ## Convenciones
 
