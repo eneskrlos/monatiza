@@ -1,0 +1,7 @@
+{
+  "@@locale": "pt",
+  "appTitle": "Monatiza",
+  "@appTitle": {
+    "description": "Application title shown to the user."
+  }
+}

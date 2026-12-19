@@ -28,6 +28,8 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-21 | 18/12/2026 | App Check con el proveedor de depuración: un token registrado por celular, sin costo. Firebase lo recomienda solo para desarrollo; se acepta porque la app no se publica y son dos celulares. Play Console / Play Integrity queda como opción futura solo si se publica la app | Sin costo |
 | D-22 | 18/12/2026 | Modelo de datos y esquema de la IA en inglés (tablas, columnas, valores enum: `receipt`, `receipt_item`, `total_price_cents`, etc.). Interfaz y nombres de categorías siguen en pt_BR | Coherencia con D-19 |
 | D-19 | 18/12/2026 | Nombres en el código (clases, variables, archivos) en inglés; interfaz en pt_BR | Elegido por Ernes |
+| D-23 | 19/12/2026 | Inyección de dependencias: se resuelve con los **providers de Riverpod** (resuelve P-05). Sin `get_it` ni otro mecanismo | Ya está Riverpod en el stack (D-17); evita una dependencia extra |
+| D-24 | 19/12/2026 | `material_ui` queda autorizado como dependencia: es el paquete donde Flutter 3.50 trasladó Material (`MaterialApp`, `GlobalMaterialLocalizations`, etc.). Lo usan la plantilla de `flutter create` y Forui. No es un paquete "extra" del stack, sino parte del framework actual | Aprobado por Ernes |
 
 ## Convenciones
 
@@ -35,6 +37,7 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 - Tablas, columnas y valores enum en inglés (ver `plan.md` §5 y §6). Nombres de categorías y textos de la interfaz en pt_BR.
 - Código en inglés; interfaz en pt_BR; documentación y conversación con Ernes en español.
 - Los tokens de depuración de App Check nunca van al código, al repositorio ni a los logs.
+- El repositorio es público: `google-services.json` y `firebase_options.dart` están en `.gitignore` y no se suben (confirmado por Ernes, 19/12/2026).
 - No se guardan datos de tarjeta, nombre del operador ni número de autorización del ticket.
 
 ## Pendientes (no implementar sin respuesta de Ernes)
@@ -45,7 +48,6 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | P-02 | Límite diario de pedidos del plan gratuito para el modelo elegido (confirmar en AI Studio) | T-11 |
 | P-03 | ¿Ambos ven todos los gastos del hogar, o cada uno solo los suyos? (la sincronización está diseñada para que ambos vean todo) | T-15, T-12 |
 | P-04 | ¿Se guarda la foto del ticket en el celular como comprobante? (ocupa espacio y habría que sincronizarla) | T-09, T-15 |
-| P-05 | Inyección de dependencias: ¿se resuelve con los providers de Riverpod o con otro mecanismo? | T-01 |
 | P-07 | Prompt de sistema definitivo para el modelo de IA (hay un borrador en `plan.md` RF-04) | T-08, T-09 |
 | P-09 | Modelo de Gemini: Gemini 3.5 Flash-Lite o Gemini 2.5 Flash-Lite (ambos con plan gratuito y entrada de imagen); confirmar el identificador en la documentación de Firebase AI Logic | T-08, T-09 |
 

@@ -1,0 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:monatiza/app/home_placeholder_screen.dart';
+
+/// Application router.
+///
+/// Dependency injection is done through Riverpod providers (decision P-05,
+/// doc/memory.md). Modules will expose their routes and register them here as
+/// they are built in later tasks.
+final goRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: '/',
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const HomePlaceholderScreen(),
+      ),
+    ],
+  );
+});

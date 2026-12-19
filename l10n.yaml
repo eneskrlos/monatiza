@@ -1,0 +1,7 @@
+# Localization configuration (Flutter gen_l10n).
+# UI language: Brazilian Portuguese (pt_BR). See doc/plan.md and CLAUDE.md.
+arb-dir: lib/core/l10n
+template-arb-file: app_pt.arb
+output-dir: lib/core/l10n/gen
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
