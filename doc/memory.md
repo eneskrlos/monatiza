@@ -30,10 +30,14 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-19 | 18/12/2026 | Nombres en el código (clases, variables, archivos) en inglés; interfaz en pt_BR | Elegido por Ernes |
 | D-23 | 19/12/2026 | Inyección de dependencias: se resuelve con los **providers de Riverpod** (resuelve P-05). Sin `get_it` ni otro mecanismo | Ya está Riverpod en el stack (D-17); evita una dependencia extra |
 | D-24 | 19/12/2026 | `material_ui` queda autorizado como dependencia: es el paquete donde Flutter 3.50 trasladó Material (`MaterialApp`, `GlobalMaterialLocalizations`, etc.). Lo usan la plantilla de `flutter create` y Forui. No es un paquete "extra" del stack, sino parte del framework actual | Aprobado por Ernes |
+| D-25 | 19/12/2026 | El servidor propio (Spring Boot + PostgreSQL) queda fuera del MVP como pendiente futuro, solo si se usa un servidor externo. El acceso a datos siempre es por interfaces de repositorio (`domain/`) con la implementación en `data/`, para facilitar esa migración | Pedido de Ernes |
+| D-26 | 19/12/2026 | Se elimina la columna `ai_usage.estimated_cost_usd`: con el plan gratuito de Gemini no hay costo que estimar. `ai_usage` guarda solo `input_tokens` y `output_tokens` | Gemini gratis (D-20); el costo no aplica |
+| D-27 | 19/12/2026 | Cifrado de la base con **SQLite3MultipleCiphers** vía el build hook de `sqlite3` (`hooks: user_defines: sqlite3: source: sqlite3mc`) y `PRAGMA key`. Se descartan `sqlcipher_flutter_libs` y `sqlite3_flutter_libs` (EOL). Paquetes nuevos autorizados para T-02: `drift_dev`, `build_runner`, `path_provider` | Forma recomendada en drift 2.32+; coincide con el plan |
 
 ## Convenciones
 
-- Dinero en centavos (`int`). IDs UUID. Columnas comunes de sincronización: `id`, `updated_at` (HLC), `updated_by`, `deleted`.
+- Dinero en centavos (`int`). IDs UUID. Columnas comunes de sincronización: `id`, `updated_at` (HLC), `updated_by`, `deleted`. Tipos: `id`/`updated_at`/`updated_by` TEXT, `deleted` INTEGER 0/1. `sync_peer` es contabilidad local y **no** lleva columnas comunes.
+- Clave de cifrado de la base: 32 bytes aleatorios en hex, en `flutter_secure_storage` (nunca en código ni logs), aplicada con `PRAGMA key`.
 - Tablas, columnas y valores enum en inglés (ver `plan.md` §5 y §6). Nombres de categorías y textos de la interfaz en pt_BR.
 - Código en inglés; interfaz en pt_BR; documentación y conversación con Ernes en español.
 - Los tokens de depuración de App Check nunca van al código, al repositorio ni a los logs.

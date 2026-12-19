@@ -21,6 +21,14 @@ version: 1.0.0+1
 environment:
   sdk: ^3.14.3
 
+# Build-time configuration for native dependencies.
+# Makes the `sqlite3` package bundle SQLite3MultipleCiphers (encryption via
+# PRAGMA key). See doc/plan.md Stack and https://drift.simonbinder.eu/platforms/encryption/
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
 # consider running `flutter pub upgrade --major-versions`. Alternatively,
@@ -41,6 +49,11 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  drift: ^2.36.0
+  sqlite3: ^3.9.3
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.7
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +65,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
