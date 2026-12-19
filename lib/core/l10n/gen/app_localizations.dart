@@ -96,6 +96,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Monatiza'**
   String get appTitle;
+
+  /// Button on the lock screen to start authentication.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear'**
+  String get lockUnlockButton;
+
+  /// Reason shown in the system biometric/credential prompt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloqueie o Monatiza para continuar'**
+  String get lockReason;
+
+  /// Shown when authentication failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível desbloquear. Tente novamente.'**
+  String get lockError;
+
+  /// Shown when the device has no screen lock configured.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configure um bloqueio de tela no dispositivo para usar o Monatiza'**
+  String get lockNoScreenLock;
 }
 
 class _AppLocalizationsDelegate

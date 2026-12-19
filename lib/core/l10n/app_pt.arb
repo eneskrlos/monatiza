@@ -3,5 +3,21 @@
   "appTitle": "Monatiza",
   "@appTitle": {
     "description": "Application title shown to the user."
+  },
+  "lockUnlockButton": "Desbloquear",
+  "@lockUnlockButton": {
+    "description": "Button on the lock screen to start authentication."
+  },
+  "lockReason": "Desbloqueie o Monatiza para continuar",
+  "@lockReason": {
+    "description": "Reason shown in the system biometric/credential prompt."
+  },
+  "lockError": "Não foi possível desbloquear. Tente novamente.",
+  "@lockError": {
+    "description": "Shown when authentication failed."
+  },
+  "lockNoScreenLock": "Configure um bloqueio de tela no dispositivo para usar o Monatiza",
+  "@lockNoScreenLock": {
+    "description": "Shown when the device has no screen lock configured."
   }
 }

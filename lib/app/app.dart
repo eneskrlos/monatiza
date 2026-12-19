@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monatiza/app/router.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/core/ui/theme.dart';
+import 'package:monatiza/modules/app_lock/app_lock.dart';
 
 /// Root widget of the application.
 ///
@@ -35,7 +36,7 @@ class MonatizaApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
       builder: (context, child) => FTheme(
         data: AppTheme.themeFor(MediaQuery.platformBrightnessOf(context)),
-        child: child!,
+        child: AppLockGate(child: child!),
       ),
     );
   }

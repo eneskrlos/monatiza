@@ -11,4 +11,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get appTitle => 'Monatiza';
+
+  @override
+  String get lockUnlockButton => 'Desbloquear';
+
+  @override
+  String get lockReason => 'Desbloqueie o Monatiza para continuar';
+
+  @override
+  String get lockError => 'Não foi possível desbloquear. Tente novamente.';
+
+  @override
+  String get lockNoScreenLock =>
+      'Configure um bloqueio de tela no dispositivo para usar o Monatiza';
 }
