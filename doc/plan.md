@@ -1,0 +1,276 @@
+# Plan: App de finanzas personales
+
+Versión 1 · 18/12/2026 · Fuente: documento "Documento inicial: App de finanzas personales".
+
+> Este archivo es la especificación del MVP. Lo que no está aquí no se implementa. Las dudas se preguntan a Ernes (ver `CLAUDE.md`).
+
+## 1. Objetivo
+
+App Android en Flutter, sin servidor ni nube, para que Ernes y su pareja registren sus compras por categoría y vean gráficas de gasto. Lee tickets brasileños (NFC-e) por QR o foto, categoriza los productos con Gemini (plan gratuito, vía Firebase AI Logic), guarda todo en una base SQLite cifrada en cada celular y sincroniza los dos celulares por la wifi de casa.
+
+## 2. Contexto fijo
+
+| Tema | Valor |
+| --- | --- |
+| País | Brasil |
+| Moneda | Real (BRL), formato R$ 1.234,56 |
+| Idioma de la interfaz | Portugués de Brasil |
+| Plataforma | Android (los dos celulares). Instalación por APK, sin Google Play |
+| Usuarios | 2, ambos con rol ADMIN (Ernes y su pareja). Rol MEMBER previsto, sin uso en el MVP |
+| Datos | Solo en los celulares. A internet solo salen: la foto o la lista de productos (a Gemini, vía Firebase) y la consulta del QR (a la SEFAZ) |
+
+## 3. Stack
+
+| Capa | Paquete / tecnología | Uso |
+| --- | --- | --- |
+| Lenguaje y SDK | Flutter ≥ 3.50.0 (exigido por Forui 0.28) | App |
+| Interfaz | `forui` 0.28.x | Formularios, Select, OTP Field (PIN), Switch, Toast, temas `FTheme.neutral.light.touch` / `FTheme.neutral.dark.touch` |
+| Gráficas | `fl_chart` 1.3.x | Barras y líneas |
+| Base de datos | `drift` ≥ 2.32 + `sqlite3` 3.x con SQLite3MultipleCiphers (`PRAGMA key`) | SQLite local cifrada |
+| QR | `mobile_scanner` | QR de la NFC-e y QR de emparejamiento |
+| Texto sin IA | `google_mlkit_text_recognition` | Leer la foto en el celular (modo sin IA) |
+| IA | `firebase_core`, `firebase_ai`, `firebase_app_check` | Gemini (plan gratuito) vía Firebase AI Logic; sin clave en la app |
+| Seguridad | `local_auth` 3.x, `flutter_secure_storage` | Huella; guardar claves |
+| Sincronización | `bonsoir`, `cryptography`, `dart:io` (HttpServer) | Descubrimiento mDNS, AES-GCM + HKDF, servidor HTTP local |
+| Estado | `flutter_riverpod` (Riverpod) | Gestión de estado |
+| Navegación | `go_router` | Rutas |
+| Pruebas | `flutter_test` | Unitarias y de widget |
+
+Decidido el 18/12/2026: Riverpod para el estado, go_router para la navegación y nombres del código en inglés. Pendiente (preguntar en T-01): inyección de dependencias (P-05).
+
+**Proveedor de IA (D-20, 18/12/2026):** Gemini con el plan gratuito vía Firebase AI Logic (ver RF-04).
+
+## 4. Requisitos funcionales
+
+### RF-01 Lectura de tickets (híbrido)
+
+1. El usuario escanea el QR de la NFC-e o toma/elige una foto.
+2. **Con QR:** la app abre la consulta pública de la SEFAZ (ejemplo real: `nfce.fazenda.sp.gov.br`) y extrae del HTML: comercio, CNPJ, productos (descripción, código, cantidad, unidad UN/KG, precio unitario, total), total a pagar, forma de pago, fecha de emisión y clave de acceso.
+3. **Sin QR, o si la consulta falla:** se usa la foto con Gemini (RF-04). En modo sin IA, con ML Kit (RF-05).
+4. La página de la SEFAZ es HTML para personas, no una API: el lector debe tolerar fallos y datos imperfectos (ejemplo observado: "Troco: NaN").
+5. Nada se guarda hasta que el usuario confirma en la pantalla de revisión (RF-02).
+
+### RF-02 Revisión y guardado del ticket
+
+1. La pantalla de revisión muestra cada producto con su categoría propuesta (Select de Forui) y su ícono de origen (RF-05).
+2. El usuario puede cambiar cualquier categoría.
+3. **Producto sin categoría** (`Sem categoria`): aparece resaltado; el usuario elige una categoría existente o crea una nueva (solo ADMIN) con el nombre sugerido por la IA ya escrito. No se puede confirmar con productos en `Sem categoria`, salvo que el usuario lo deje así a propósito.
+4. Validaciones antes de guardar:
+   - suma de `total_price_cents` de las líneas = `total_cents` del ticket;
+   - en productos al peso, `quantity × unit_price_cents` = `total_price_cents` con ± R$ 0,01;
+   - fecha válida;
+   - `access_key` no repetida (si ya existe, avisar y no duplicar).
+5. Al confirmar, la categoría elegida para cada `code` + `cnpj` se guarda en `product_catalog`.
+6. No se guardan: dígitos de la tarjeta, nombre del operador de caja, número de autorización. Sí la forma de pago (ej. "Cartão de Débito").
+7. La línea de tributos aproximados ("Trib. Aprox") se ignora.
+8. Descuentos: línea con precio negativo.
+
+### RF-03 Reglas de categorización
+
+1. Se clasifica **por producto**, no por tienda. Ej.: shampoo comprado en el supermercado → Cabelo.
+2. Comida comprada en tienda o supermercado → Supermercado (Comida, Proteína o Bebidas). Comida de restaurante o paladar → Comida fora (todas las líneas del ticket).
+3. Café en polvo de supermercado → Supermercado → Comida.
+4. A la IA se le envían solo las categorías "hoja" activas (subcategoría, o la categoría si no tiene). La categoría padre se deduce en la app.
+
+### RF-04 Integración con Gemini vía Firebase AI Logic
+
+Decisión del 18/12/2026 (D-20): se usa **Gemini con el plan gratuito de la Gemini Developer API, a través de Firebase AI Logic**. Se descarta Claude Haiku por ahora (requiere cargar créditos y la clave quedaría en el celular).
+
+1. Paquete `firebase_ai` (SDK de Firebase AI Logic para Flutter), backend `FirebaseAI.googleAI()` (Gemini Developer API). La app **no lleva ninguna clave de Gemini**: Firebase la gestiona. Solo lleva la configuración de Firebase.
+2. Proyecto de Firebase en el plan gratuito **Spark**, sin cuenta de facturación vinculada.
+3. **App Check obligatorio** (`firebase_app_check`) con el **proveedor de depuración** (D-21): cada uno de los dos celulares genera un token de depuración que se registra en la consola de Firebase (Security > App Check > Apps > Manage debug tokens). Sin costo.
+   - **Advertencia oficial:** Firebase indica que este proveedor es solo para desarrollo y pruebas; un token válido permite el acceso desde dispositivos no verificados. Por eso: no publicar la app, no subir los tokens al repositorio (nunca en el código ni en logs), y si un celular se pierde o un token se filtra, borrarlo de inmediato en la consola ([guía del proveedor de depuración](https://firebase.google.com/docs/app-check/android/debug-provider)).
+   - Opción futura, solo si algún día se publica la app: proveedor Play Integrity vinculado en Play Console ([guía](https://firebase.google.com/docs/app-check/android/play-integrity-provider)).
+4. Modelo: **pendiente (P-09)**. Candidatos con plan gratuito y entrada de imagen según la página de precios: Gemini 3.5 Flash-Lite o Gemini 2.5 Flash-Lite. Usar el identificador exacto que indique la documentación de Firebase AI Logic.
+5. Salida estructurada: `GenerationConfig(responseMimeType: 'application/json', responseSchema: ...)` con el esquema de la sección 6 construido con `Schema.object`, `Schema.array`, `Schema.enumString`, etc. Limitaciones oficiales: solo se respetan `enum`, `items`, `maxItems`, `nullable`, `properties` y `required` (las descripciones se ignoran); en Firebase AI Logic todos los campos son obligatorios salvo los de `optionalProperties`.
+6. Foto: reducir a lado largo ~1.500 px antes de enviar.
+7. Con QR, Gemini recibe solo la lista de productos (texto) y devuelve las categorías.
+8. Validar siempre la respuesta (JSON válido, categorías existentes, sumas). Si es inválida, ofrecer reintentar o pasar a modo sin IA.
+9. **Privacidad (aceptada por Ernes):** en el plan gratuito, Google indica que los datos enviados se usan para mejorar sus productos. Solo se envía la foto del ticket o la lista de productos; nunca datos de la base.
+10. Prompt de sistema (borrador, ajustar con Ernes, P-07):
+   > Eres un extractor de tickets de compra. Lee la imagen y devuelve cada producto con su precio total de línea y la categoría más adecuada de la lista dada. Si una línea es un descuento, inclúyela con precio negativo. Si no puedes leer un dato, usa la categoría "Sem categoria" y no inventes valores.
+11. Diseño: el módulo `ai` expone una interfaz de proveedor (por ejemplo `AiReceiptProvider`) para poder cambiar de proveedor (Claude u otro) más adelante sin tocar los demás módulos.
+
+### RF-05 Cuota gratuita de IA y modo sin IA
+
+1. Indicador en la pantalla principal del **uso de la cuota gratuita del día** (por ejemplo "IA hoje: 12 de N pedidos"), con barra de progreso. N = límite de pedidos por día del modelo elegido en el plan gratuito: **pendiente de confirmar en AI Studio (P-02)**; no fijarlo en el código sin confirmación.
+2. Cada llamada se registra en `ai_usage` (fecha, dispositivo, tokens de entrada y salida que informe la respuesta) y se sincroniza, porque la cuota es **por proyecto** (compartida por los dos celulares). Los límites diarios se reinician a medianoche hora del Pacífico, según la documentación de Gemini.
+3. Umbrales: < 80 % normal; 80–99 % aviso; 100 % → modo sin IA automático hasta el reinicio de la cuota.
+4. También pasa a modo sin IA si no hay internet o si la API responde que se agotó la cuota (error de límite de uso). El ticket no se pierde.
+5. Interruptor manual para activar el modo sin IA.
+6. Modo sin IA: QR → SEFAZ igual; foto → ML Kit + reglas para separar descripción, cantidad y precio; categoría → 1) `product_catalog`, 2) `category_rule` por palabra clave, 3) el usuario elige.
+7. Íconos de origen por ticket y por producto: IA (destellos), App (celular), Usuario (lápiz).
+
+### RF-06 Gasto manual
+
+Pantalla "Novo gasto" con: Descripción (obligatorio), Monto en R$ (obligatorio), Fecha (obligatorio, hoy por defecto), Categoría (obligatorio), Forma de pago (opcional), Nota (opcional). Se guarda como `receipt` con `source = MANUAL` y una sola línea en `receipt_item`.
+
+### RF-07 Categorías
+
+1. Solo ADMIN crea, renombra, desactiva o fusiona.
+2. Con compras asociadas no se borra: se desactiva.
+3. Fusionar: mueve los productos a la categoría destino y desactiva la origen.
+4. Subcategorías con `parent_id`.
+5. Categoría reservada `Sem categoria`.
+6. Datos iniciales: ver sección 7.
+
+### RF-08 Bloqueo de la app
+
+1. La app se bloquea al cerrarse o pasar a segundo plano.
+2. Desbloqueo con huella o rostro (`local_auth`), con respaldo del PIN/patrón del sistema.
+3. PIN propio de la app: fuera del MVP (opcional, posterior).
+
+### RF-09 Gráficas
+
+| Vista | Gráfica | Filtro |
+| --- | --- | --- |
+| Gasto por categoría | Barras horizontales, de mayor a menor | Mes o rango de fechas |
+| Evolución mensual | Línea por mes (total o por categoría) | Últimos 6 o 12 meses |
+| Detalle de categoría | Lista de productos con total | Categoría + periodo |
+
+Las sumas se hacen con SQL en SQLite (consultas reactivas de drift). Colores tomados del tema activo (claro/oscuro).
+
+### RF-10 Sincronización entre los dos celulares
+
+1. **Emparejar una vez:** "Vincular celular" muestra un QR con id del dispositivo + secreto aleatorio de 32 bytes; el otro lo escanea. Ambos guardan el secreto en `flutter_secure_storage`.
+2. **Descubrir:** anunciar y buscar el servicio `_financas._tcp` con `bonsoir`. Ignorar equipos no emparejados.
+3. **Conectar:** servidor HTTP local (`dart:io`). Mensajes cifrados y autenticados con AES-GCM, clave derivada del secreto con HKDF (`cryptography`).
+4. **Intercambiar:** enviar filas con `updated_at` mayor que el último HLC recibido por el otro (`sync_peer`).
+5. **Fusionar** dentro de una transacción:
+
+| Situación | Regla |
+| --- | --- |
+| Registro nuevo en un solo celular | Se copia |
+| Mismo ticket en los dos | Se detecta por `access_key`; queda uno |
+| Mismo registro editado en los dos | Gana el HLC más reciente |
+| Registro borrado | Viaja `deleted = 1` |
+| Categoría renombrada en los dos | Gana el HLC más reciente |
+
+6. **Cuándo:** al abrir la app y con el botón "Sincronizar agora". Segundo plano: fuera del MVP.
+7. Si el router aísla a los clientes (redes de invitados), los celulares no se ven: mostrar un mensaje claro.
+
+### RF-11 Copia de seguridad
+
+Botón para exportar la base cifrada a un archivo que el usuario guarda donde quiera.
+
+## 5. Modelo de datos (SQLite)
+
+Todas las tablas de datos llevan además: `id` (UUID), `updated_at` (HLC), `updated_by` (id de dispositivo), `deleted` (0/1). Montos en centavos (`int`). Nombres de tablas, columnas y valores en inglés (D-22); los textos que ve el usuario y los nombres de categorías siguen en pt_BR.
+
+| Tabla | Columnas principales |
+| --- | --- |
+| `user` | id, name, role (`ADMIN` / `MEMBER`), device_id |
+| `category` | id, name, parent_id, active |
+| `receipt` | id, user_id, source (`QR` / `PHOTO` / `MANUAL`), extraction_source (`SEFAZ` / `AI` / `APP_OCR` / `MANUAL`), merchant, cnpj, access_key (única), issued_at, payment_method, total_cents |
+| `receipt_item` | id, receipt_id, code, description, quantity, unit, unit_price_cents, total_price_cents, category_id, ai_suggested_category, category_source (`AI` / `APP` / `USER`) |
+| `product_catalog` | id, cnpj, code, category_id |
+| `category_rule` | id, keyword, category_id |
+| `ai_usage` | id, date, device_id, input_tokens, output_tokens, estimated_cost_usd |
+| `sync_peer` | device_id, name, last_hlc_sent, last_hlc_received |
+
+Equivalencias con los nombres en español usados en el documento de diseño: usuario → user, categoria → category, ticket → receipt, producto_ticket → receipt_item, producto_catalogo → product_catalog, regla_categoria → category_rule, consumo_ia → ai_usage, par_sincronizacion → sync_peer, chave_acesso → access_key.
+
+## 6. Esquema de respuesta de la IA
+
+Referencia en JSON Schema. En Firebase AI Logic se construye con `Schema.*`; los campos `description` son solo documentación (Firebase los ignora).
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "merchant": {"type": "string"},
+    "cnpj": {"type": "string"},
+    "access_key": {"type": "string", "description": "44 dígitos sin espacios; vacío si no se lee"},
+    "issued_at": {"type": "string", "description": "YYYY-MM-DDTHH:MM:SS; en el ticket viene como dd/mm/aaaa"},
+    "currency": {"type": "string"},
+    "payment_method": {"type": "string"},
+    "total": {"type": "number"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string"},
+          "description": {"type": "string"},
+          "quantity": {"type": "number"},
+          "unit": {"type": "string", "enum": ["UN", "KG", "L", "OTHER"]},
+          "unit_price": {"type": "number"},
+          "total_price": {"type": "number"},
+          "category": {"type": "string", "enum": ["<categorías hoja activas, generadas en cada llamada>", "Sem categoria"]},
+          "suggested_new_category": {"type": "string", "description": "Solo si category es Sem categoria; vacío en otro caso"}
+        },
+        "required": ["code", "description", "quantity", "unit", "unit_price", "total_price", "category", "suggested_new_category"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["merchant", "cnpj", "access_key", "issued_at", "currency", "payment_method", "total", "items"],
+  "additionalProperties": false
+}
+```
+
+Los nombres de categorías dentro de `category` (por ejemplo "Comida", "Sem categoria") van en pt_BR: son datos, no código.
+
+## 7. Categorías iniciales
+
+Ortografía en portugués **pendiente de confirmación** (las marcadas con * fueron corregidas por Claude; ver `doc/memory.md`).
+
+| # | Categoría | Subcategorías |
+| --- | --- | --- |
+| 1 | Gastos fixos | 1.1 Aluguel*, 1.2 Academia, 1.3 Internet* |
+| 2 | Variáveis* | 2.1 Energia, 2.2 Água, 2.3 Transporte* |
+| 3 | Supermercado* | 3.1 Comida, 3.2 Limpeza*, 3.3 Proteína, 3.4 Bebidas |
+| 4 | Farmácia | — |
+| 5 | Livraria | — |
+| 6 | Papelaria | — |
+| 7 | Comida fora | — |
+| 8 | Casa (Hogar) | — |
+| 9 | Cabelo* | — |
+| 10 | Corpo | — |
+| 11 | Entretenimento | — |
+| — | Sem categoria | Reservada |
+
+## 8. Datos de prueba: ticket real
+
+Supermercado Shibata Jacarei Ltda · CNPJ 50.472.851/0001-05 · Jacareí, SP · NFC-e · emisión 11/12/2026 09:17:46 · Cartão de Débito.
+
+| # | Descripción | Código (SEFAZ) | Cantidad | Unidad | Unitario | Total | Categoría esperada |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | L.ROUPA OMO L PERF 3l | 7891150020689 | 1 | UN | 42,99 | 42,99 | Limpeza |
+| 02 | MANT DAVACA C/SAL 200g | 7897318507016 | 1 | UN | 10,99 | 10,99 | Comida |
+| 03 | CAFE MELITTA TRAD 500g | 7891021005043 | 1 | UN | 23,90 | 23,90 | Comida |
+| 04 | TOMATE ITALIANO kg | 354 | 0,996 | KG | 19,99 | 19,91 | Comida |
+| 05 | ALFACE CRESPA und. | 284 | 1 | UN | 4,29 | 4,29 | Comida |
+| 06 | MAMAO FORMOSA kg | 116 | 0,952 | KG | 8,99 | 8,56 | Comida |
+| 07 | BANANA NANICA kg | 239 | 1,378 | KG | 6,99 | 9,63 | Comida |
+
+Total: R$ 120,27 (7 ítems). Nota: los códigos impresos en el papel difieren de los de la SEFAZ (ej. tomate 02035400000000 en papel). Las fotos originales del ticket y de la consulta SEFAZ las tiene Ernes; pedírselas si una tarea las necesita.
+
+## 9. Tareas del MVP
+
+Cada tarea sigue el flujo de `CLAUDE.md`. Orden recomendado; no empezar una tarea sin la confirmación de Ernes.
+
+| ID | Tarea | Módulo | Depende de | Criterios de aceptación |
+| --- | --- | --- | --- | --- |
+| T-01 | Crear el proyecto Flutter (Android) con la estructura de monolito modular, Forui con tema claro/oscuro según el sistema y localización pt_BR | app, core/ui, core/l10n | — | Compila y abre una pantalla vacía en Android; carpetas según `CLAUDE.md`; tema cambia con el modo del sistema; Riverpod y go_router configurados; código en inglés; inyección de dependencias preguntada (P-05) y registrada en memory.md |
+| T-02 | Base de datos: drift + cifrado (SQLite3MultipleCiphers), clave generada y guardada en secure storage, tablas de la sección 5, migración inicial | core/database, core/security | T-01 | La base no se abre sin la clave; pruebas de creación de tablas y columnas comunes |
+| T-03 | Utilidades comunes: HLC, UUID, dinero en centavos y formato R$, fechas BR | core/sync, core/money | T-01 | Pruebas: 120,27 ↔ 12027; "R$ 1.234,56"; HLC nunca retrocede y avanza al recibir uno mayor |
+| T-04 | Bloqueo de la app con `local_auth` | app_lock | T-01 | Se bloquea al pasar a segundo plano; desbloquea con huella o PIN del sistema |
+| T-05 | Categorías: datos iniciales (sección 7, tras confirmar ortografía), crear, renombrar, desactivar, fusionar; solo ADMIN | categories | T-02, T-03 | Pruebas de cada operación; una categoría con compras no se borra |
+| T-06 | Gasto manual (RF-06) | manual_expenses | T-05 | Se guarda como receipt con source MANUAL y una línea; validaciones de campos obligatorios |
+| T-07 | Lectura por QR: escanear y leer la consulta SEFAZ-SP (RF-01) | receipts | T-03 | Con el HTML del ticket de la sección 8 (fixture), extrae los 7 productos y el total exactos; si falla, devuelve un error controlado |
+| T-08 | Firebase (plan Spark) + App Check (proveedor de depuración) + cliente de Gemini (RF-04) para categorizar una lista de productos (texto) | ai | T-05 | Sin clave de Gemini ni tokens de depuración en el código o el repositorio; App Check activo con un token registrado por celular; envía el esquema con las categorías hoja activas; valida la respuesta; maneja errores y cuota agotada; registra el uso en `ai_usage` |
+| T-09 | Lectura por foto con Gemini (RF-04) | receipts, ai | T-08 | Reduce la imagen; devuelve el borrador con el esquema; prueba con respuesta simulada |
+| T-10 | Revisión y guardado del ticket (RF-02, RF-03) | receipts | T-07, T-08 | Validaciones de RF-02; flujo de Sem categoria; guarda en product_catalog; access_key no se duplica |
+| T-11 | Cuota gratuita de IA y modo sin IA (RF-05) | ai, receipts | T-10 | Indicador; umbrales; cambio automático y manual; ML Kit + catálogo + reglas; íconos de origen. Requiere confirmar el límite diario (P-02) |
+| T-12 | Gráficas (RF-09) | reports | T-10, T-06 | Las tres vistas; totales coinciden con la base; claro/oscuro |
+| T-13 | Sincronización: emparejamiento por QR (RF-10.1) | sync | T-02, T-03 | El secreto queda en secure storage en ambos celulares |
+| T-14 | Sincronización: descubrimiento y canal cifrado (RF-10.2–3) | sync | T-13 | Los dos celulares se encuentran en la misma wifi; un equipo no emparejado es ignorado |
+| T-15 | Sincronización: intercambio incremental y fusión (RF-10.4–7) | sync | T-14 | Pruebas de cada regla de fusión; transacción completa o nada |
+| T-16 | Exportar copia de seguridad (RF-11) | settings | T-02 | Se genera el archivo cifrado y se puede compartir |
+| T-17 | Configuración: modo sin IA, ver uso de la cuota, vincular celular | settings | T-11, T-13 | El secreto de emparejamiento queda en secure storage y nunca se muestra |
+| T-18 | Build del APK e instalación en los dos celulares | app | todas | APK firmado instalado y probado en ambos |
+
+## 10. Fuera del MVP
+
+Presupuestos y alertas de gasto, metas de ahorro, ingresos, búsqueda en lenguaje natural, importar extractos bancarios, gasto recurrente mensual, PIN propio de la app, sincronización en segundo plano.
