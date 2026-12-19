@@ -165,7 +165,7 @@ Todas las tablas de datos llevan además: `id` (UUID), `updated_at` (HLC), `upda
 | `receipt_item` | id, receipt_id, code, description, quantity, unit, unit_price_cents, total_price_cents, category_id, ai_suggested_category, category_source (`AI` / `APP` / `USER`) |
 | `product_catalog` | id, cnpj, code, category_id |
 | `category_rule` | id, keyword, category_id |
-| `ai_usage` | id, date, device_id, input_tokens, output_tokens, estimated_cost_usd |
+| `ai_usage` | id, date, device_id, input_tokens, output_tokens |
 | `sync_peer` | device_id, name, last_hlc_sent, last_hlc_received |
 
 Equivalencias con los nombres en español usados en el documento de diseño: usuario → user, categoria → category, ticket → receipt, producto_ticket → receipt_item, producto_catalogo → product_catalog, regla_categoria → category_rule, consumo_ia → ai_usage, par_sincronizacion → sync_peer, chave_acesso → access_key.
@@ -274,3 +274,5 @@ Cada tarea sigue el flujo de `CLAUDE.md`. Orden recomendado; no empezar una tare
 ## 10. Fuera del MVP
 
 Presupuestos y alertas de gasto, metas de ahorro, ingresos, búsqueda en lenguaje natural, importar extractos bancarios, gasto recurrente mensual, PIN propio de la app, sincronización en segundo plano.
+
+Servidor propio (Spring Boot + PostgreSQL): fuera del MVP, como pendiente futuro y solo si se decidiera usar un servidor externo (D-25). Para facilitar esa posible migración, el acceso a datos siempre pasa por interfaces de repositorio en `domain/`, con la implementación concreta en `data/`. No agrega tareas al MVP.
