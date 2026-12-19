@@ -35,6 +35,10 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-27 | 19/12/2026 | Cifrado de la base con **SQLite3MultipleCiphers** vía el build hook de `sqlite3` (`hooks: user_defines: sqlite3: source: sqlite3mc`) y `PRAGMA key`. Se descartan `sqlcipher_flutter_libs` y `sqlite3_flutter_libs` (EOL). Paquetes nuevos autorizados para T-02: `drift_dev`, `build_runner`, `path_provider` | Forma recomendada en drift 2.32+; coincide con el plan |
 | D-28 | 19/12/2026 | **Sin claves foráneas** en la base (el borrado lógico y la fusión por HLC insertan filas en cualquier orden). En su lugar, índices en `receipt_item.receipt_id`, `receipt_item.category_id`, `category.parent_id` y `receipt.user_id`. La integridad referencial se valida en los repositorios (`data/`) | Evitar que las FK estrictas rompan la sincronización |
 | D-29 | 19/12/2026 | Columnas de enums guardadas como **TEXT** con los valores del plan (`ADMIN`, `QR`, `APP_OCR`, …). Los enums tipados viven en el `domain/` de cada módulo | Faltaba definir la representación |
+| D-30 | 19/12/2026 | **Formato del HLC** (`updated_at`): `<physical>-<counter>-<nodeId>`, con `physical` en ms epoch UTC a 15 dígitos, `counter` en 4 hex y `nodeId` = device id (para orden total entre los dos celulares). Si el `counter` supera `0xFFFF` se lanza un error (no se reinicia) | Orden lexicográfico = cronológico; desempate total |
+| D-31 | 19/12/2026 | **UUID v4** (paquete `uuid`, autorizado como dependencia directa) para los IDs de todas las filas, generados en el celular. Utilidad en `core/sync` | IDs únicos sin servidor |
+| D-32 | 19/12/2026 | **Fechas**: se guardan en ISO 8601 **con offset** (los tickets SEFAZ traen `-03:00`); la interfaz muestra `dd/mm/aaaa`. Utilidad en `core/time` | Preservar la zona horaria del ticket |
+| D-33 | 19/12/2026 | **Dinero**: el parseo rechaza montos con más de 2 decimales; el formato usa intl pt_BR, con **espacio no separable (`\u00A0`)** tras `R$`. Utilidad en `core/money` | Reglas de formato brasileñas |
 
 ## Convenciones
 
