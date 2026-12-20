@@ -28,6 +28,7 @@ App Android en Flutter, sin servidor ni nube, para que Ernes y su pareja registr
 | Gráficas | `fl_chart` 1.3.x | Barras y líneas |
 | Base de datos | `drift` ≥ 2.32 + `sqlite3` 3.x con SQLite3MultipleCiphers (`PRAGMA key`) | SQLite local cifrada |
 | QR | `mobile_scanner` | QR de la NFC-e y QR de emparejamiento |
+| Foto | `image_picker`, `image` | Tomar/elegir la foto del ticket; reducir a ~1.500 px y quitar metadatos EXIF/GPS antes de enviarla (D-54) |
 | Texto sin IA | `google_mlkit_text_recognition` | Leer la foto en el celular (modo sin IA) |
 | IA | `firebase_core`, `firebase_ai`, `firebase_app_check` | Gemini (plan gratuito) vía Firebase AI Logic; sin clave en la app |
 | Seguridad | `local_auth` 3.x, `flutter_secure_storage` | Huella; guardar claves |
@@ -81,19 +82,18 @@ Decisión del 18/12/2026 (D-20): se usa **Gemini con el plan gratuito de la Gemi
 3. **App Check obligatorio** (`firebase_app_check`) con el **proveedor de depuración** (D-21): cada uno de los dos celulares genera un token de depuración que se registra en la consola de Firebase (Security > App Check > Apps > Manage debug tokens). Sin costo.
    - **Advertencia oficial:** Firebase indica que este proveedor es solo para desarrollo y pruebas; un token válido permite el acceso desde dispositivos no verificados. Por eso: no publicar la app, no subir los tokens al repositorio (nunca en el código ni en logs), y si un celular se pierde o un token se filtra, borrarlo de inmediato en la consola ([guía del proveedor de depuración](https://firebase.google.com/docs/app-check/android/debug-provider)).
    - Opción futura, solo si algún día se publica la app: proveedor Play Integrity vinculado en Play Console ([guía](https://firebase.google.com/docs/app-check/android/play-integrity-provider)).
-4. Modelo: **pendiente (P-09)**. Candidatos con plan gratuito y entrada de imagen según la página de precios: Gemini 3.5 Flash-Lite o Gemini 2.5 Flash-Lite. Usar el identificador exacto que indique la documentación de Firebase AI Logic.
+4. Modelo: **`gemini-3.5-flash-lite`** (confirmado 20/12/2026, resuelve P-09). `gemini-2.5-flash-lite` quedó **retirado** (apagado 20/10/2026) según la página oficial de modelos de Firebase AI Logic (https://firebase.google.com/docs/ai-logic/models); la guía de Flutter recomienda no usar modelos 1.x/2.x. Plan gratuito, entrada de texto e imagen.
 5. Salida estructurada: `GenerationConfig(responseMimeType: 'application/json', responseSchema: ...)` con el esquema de la sección 6 construido con `Schema.object`, `Schema.array`, `Schema.enumString`, etc. Limitaciones oficiales: solo se respetan `enum`, `items`, `maxItems`, `nullable`, `properties` y `required` (las descripciones se ignoran); en Firebase AI Logic todos los campos son obligatorios salvo los de `optionalProperties`.
 6. Foto: reducir a lado largo ~1.500 px antes de enviar.
 7. Con QR, Gemini recibe solo la lista de productos (texto) y devuelve las categorías.
 8. Validar siempre la respuesta (JSON válido, categorías existentes, sumas). Si es inválida, ofrecer reintentar o pasar a modo sin IA.
 9. **Privacidad (aceptada por Ernes):** en el plan gratuito, Google indica que los datos enviados se usan para mejorar sus productos. Solo se envía la foto del ticket o la lista de productos; nunca datos de la base.
-10. Prompt de sistema (borrador, ajustar con Ernes, P-07):
-   > Eres un extractor de tickets de compra. Lee la imagen y devuelve cada producto con su precio total de línea y la categoría más adecuada de la lista dada. Si una línea es un descuento, inclúyela con precio negativo. Si no puedes leer un dato, usa la categoría "Sem categoria" y no inventes valores.
+10. Prompt de sistema del camino imagen: **definitivo (P-07 resuelta), ver D-52** en `memory.md` (portugués; incluye "CPF do consumidor" entre los datos a ignorar). El camino texto usa el prompt de D-49.
 11. Diseño: el módulo `ai` expone una interfaz de proveedor (por ejemplo `AiReceiptProvider`) para poder cambiar de proveedor (Claude u otro) más adelante sin tocar los demás módulos.
 
 ### RF-05 Cuota gratuita de IA y modo sin IA
 
-1. Indicador en la pantalla principal del **uso de la cuota gratuita del día** (por ejemplo "IA hoje: 12 de N pedidos"), con barra de progreso. N = límite de pedidos por día del modelo elegido en el plan gratuito: **pendiente de confirmar en AI Studio (P-02)**; no fijarlo en el código sin confirmación.
+1. Indicador en la pantalla principal del **uso de la cuota gratuita del día** (por ejemplo "IA hoje: 12 de N pedidos"), con barra de progreso. N = límite de pedidos por día del modelo elegido en el plan gratuito: **500 RPD** (P-02 resuelta, D-59); se guarda como **constante configurable en un solo lugar** porque Google lo cambia seguido.
 2. Cada llamada se registra en `ai_usage` (fecha, dispositivo, tokens de entrada y salida que informe la respuesta) y se sincroniza, porque la cuota es **por proyecto** (compartida por los dos celulares). Los límites diarios se reinician a medianoche hora del Pacífico, según la documentación de Gemini.
 3. Umbrales: < 80 % normal; 80–99 % aviso; 100 % → modo sin IA automático hasta el reinicio de la cuota.
 4. También pasa a modo sin IA si no hay internet o si la API responde que se agotó la cuota (error de límite de uso). El ticket no se pierde.
@@ -161,11 +161,11 @@ Todas las tablas de datos llevan además: `id` (UUID), `updated_at` (HLC), `upda
 | --- | --- |
 | `user` | id, name, role (`ADMIN` / `MEMBER`), device_id |
 | `category` | id, name, parent_id, active |
-| `receipt` | id, user_id, source (`QR` / `PHOTO` / `MANUAL`), extraction_source (`SEFAZ` / `AI` / `APP_OCR` / `MANUAL`), merchant, cnpj, access_key (única), issued_at, payment_method, total_cents |
+| `receipt` | id, user_id, source (`QR` / `PHOTO` / `MANUAL`), extraction_source (`SEFAZ` / `AI` / `APP_OCR` / `MANUAL`), merchant, cnpj, access_key (única), issued_at, payment_method, total_cents, note (opcional; añadida en el esquema v2 para la nota del gasto manual, RF-06) |
 | `receipt_item` | id, receipt_id, code, description, quantity, unit, unit_price_cents, total_price_cents, category_id, ai_suggested_category, category_source (`AI` / `APP` / `USER`) |
 | `product_catalog` | id, cnpj, code, category_id |
 | `category_rule` | id, keyword, category_id |
-| `ai_usage` | id, date, device_id, input_tokens, output_tokens, estimated_cost_usd |
+| `ai_usage` | id, date, device_id, input_tokens, output_tokens |
 | `sync_peer` | device_id, name, last_hlc_sent, last_hlc_received |
 
 Equivalencias con los nombres en español usados en el documento de diseño: usuario → user, categoria → category, ticket → receipt, producto_ticket → receipt_item, producto_catalogo → product_catalog, regla_categoria → category_rule, consumo_ia → ai_usage, par_sincronizacion → sync_peer, chave_acesso → access_key.
@@ -211,9 +211,11 @@ Referencia en JSON Schema. En Firebase AI Logic se construye con `Schema.*`; los
 
 Los nombres de categorías dentro de `category` (por ejemplo "Comida", "Sem categoria") van en pt_BR: son datos, no código.
 
+Los montos del esquema (`total`, `unit_price`, `total_price`) llegan como `number` en reales y se convierten a **centavos enteros con `round()`** (D-55). La fecha `issued_at` sin zona recibe el offset **`-03:00`** (D-55). `suggested_new_category` es **nullable** (D-55/D-49).
+
 ## 7. Categorías iniciales
 
-Ortografía en portugués **pendiente de confirmación** (las marcadas con * fueron corregidas por Claude; ver `doc/memory.md`).
+Ortografía en portugués **confirmada por Ernes** el 19/12/2026 (P-01 resuelta; las marcadas con * fueron corregidas por Claude). Sembradas en T-05 con UUIDs fijos (D-39).
 
 | # | Categoría | Subcategorías |
 | --- | --- | --- |
@@ -274,3 +276,5 @@ Cada tarea sigue el flujo de `CLAUDE.md`. Orden recomendado; no empezar una tare
 ## 10. Fuera del MVP
 
 Presupuestos y alertas de gasto, metas de ahorro, ingresos, búsqueda en lenguaje natural, importar extractos bancarios, gasto recurrente mensual, PIN propio de la app, sincronización en segundo plano.
+
+Servidor propio (Spring Boot + PostgreSQL): fuera del MVP, como pendiente futuro y solo si se decidiera usar un servidor externo (D-25). Para facilitar esa posible migración, el acceso a datos siempre pasa por interfaces de repositorio en `domain/`, con la implementación concreta en `data/`. No agrega tareas al MVP.

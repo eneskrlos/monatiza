@@ -1,0 +1,431 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_pt.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('pt')];
+
+  /// Application title shown to the user.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monatiza'**
+  String get appTitle;
+
+  /// Button on the lock screen to start authentication.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear'**
+  String get lockUnlockButton;
+
+  /// Reason shown in the system biometric/credential prompt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloqueie o Monatiza para continuar'**
+  String get lockReason;
+
+  /// Shown when authentication failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível desbloquear. Tente novamente.'**
+  String get lockError;
+
+  /// Shown when the device has no screen lock configured.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configure um bloqueio de tela no dispositivo para usar o Monatiza'**
+  String get lockNoScreenLock;
+
+  /// Home button that opens the manual-expense screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo gasto'**
+  String get newExpenseButton;
+
+  /// Title of the manual-expense screen (RF-06).
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo gasto'**
+  String get newExpenseTitle;
+
+  /// Label of the description field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descrição'**
+  String get fieldDescription;
+
+  /// Label of the amount field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Valor (R\$)'**
+  String get fieldAmount;
+
+  /// Label of the date field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get fieldDate;
+
+  /// Label of the category selector.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categoria'**
+  String get fieldCategory;
+
+  /// Label of the optional payment-method field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Forma de pagamento (opcional)'**
+  String get fieldPaymentMethod;
+
+  /// Label of the optional note field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota (opcional)'**
+  String get fieldNote;
+
+  /// Placeholder for the category selector.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione'**
+  String get selectHint;
+
+  /// Button that opens the date picker.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar'**
+  String get changeDate;
+
+  /// Button that saves the manual expense.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get saveButton;
+
+  /// Shown when a required field is empty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obrigatório'**
+  String get validationRequired;
+
+  /// Shown when the amount is not a valid positive number.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe um valor válido'**
+  String get validationInvalidAmount;
+
+  /// Shown when no category is selected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione uma categoria'**
+  String get validationSelectCategory;
+
+  /// Confirmation shown after a manual expense is saved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gasto salvo'**
+  String get saveSuccess;
+
+  /// Home button that opens the QR scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (QR)'**
+  String get scanReceiptButton;
+
+  /// Title of the QR scanner screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket'**
+  String get scanReceiptTitle;
+
+  /// Shown while the SEFAZ page is being fetched and parsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lendo o ticket…'**
+  String get scanProcessing;
+
+  /// Shown when the QR/SEFAZ reading fails (controlled error).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o ticket. Tente novamente ou use a foto.'**
+  String get scanError;
+
+  /// Button to scan again after an error.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar novamente'**
+  String get scanTryAgain;
+
+  /// Note that saving happens on the review screen (T-10).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão e salvamento na próxima etapa.'**
+  String get scanReviewPending;
+
+  /// Label for the receipt total.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total'**
+  String get receiptTotalLabel;
+
+  /// Home button that opens the photo receipt screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (foto)'**
+  String get photoReceiptButton;
+
+  /// Title of the photo receipt screen (RF-04).
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (foto)'**
+  String get photoReceiptTitle;
+
+  /// Button to capture the receipt photo with the camera.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar foto'**
+  String get photoTakePhoto;
+
+  /// Button to choose the receipt photo from the gallery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher da galeria'**
+  String get photoChooseGallery;
+
+  /// Shown while the photo is sent to Gemini and parsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisando a foto…'**
+  String get photoProcessing;
+
+  /// Shown when the photo reading fails (controlled error).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler a foto. Tente novamente.'**
+  String get photoError;
+
+  /// Title of the receipt review screen (RF-02).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisar ticket'**
+  String get reviewTitle;
+
+  /// Shown while categories are proposed for the receipt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando a revisão…'**
+  String get reviewPreparing;
+
+  /// Button to create a new category for an uncategorized line.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar categoria'**
+  String get reviewCreateCategory;
+
+  /// Title of the create-category dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova categoria'**
+  String get reviewNewCategoryTitle;
+
+  /// Label of the new-category name field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome da categoria'**
+  String get reviewNewCategoryLabel;
+
+  /// Confirmation when some lines are left uncategorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há {count} itens sem categoria. Salvar mesmo assim?'**
+  String reviewUncategorized(int count);
+
+  /// Title of the value-mismatch warning dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar valores'**
+  String get reviewWarningTitle;
+
+  /// Warning when the line totals do not add up to the receipt total.
+  ///
+  /// In pt, this message translates to:
+  /// **'A soma dos itens ({sum}) é diferente do total ({total}).'**
+  String reviewTotalMismatch(String sum, String total);
+
+  /// Warning when a weighed line's quantity x unit price is off.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há itens ao peso com valor inconsistente.'**
+  String get reviewWeighedMismatch;
+
+  /// Blocking error when the emission date is invalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data inválida. Não é possível salvar.'**
+  String get reviewDateInvalid;
+
+  /// Shown when the access key already exists (RF-02.4).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este ticket já foi salvo (mesma chave de acesso).'**
+  String get reviewDuplicate;
+
+  /// Generic cancel button in dialogs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get dialogCancel;
+
+  /// Generic OK button in alert dialogs.
+  ///
+  /// In pt, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
+
+  /// Daily AI quota usage indicator (RF-05.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'IA hoje: {used} de {limit} pedidos'**
+  String aiQuotaLabel(int used, int limit);
+
+  /// Manual no-AI mode switch (RF-05.5).
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo sem IA'**
+  String get aiModeSwitchLabel;
+
+  /// Shown when the user forced the no-AI mode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo sem IA ativado'**
+  String get aiStatusManual;
+
+  /// Shown when the daily AI quota is used up (RF-05.3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Cota diária de IA esgotada'**
+  String get aiStatusExhausted;
+
+  /// Shown when there is no network (RF-05.4).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem conexão com a internet'**
+  String get aiStatusOffline;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['pt'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'pt':
+      return AppLocalizationsPt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -1,0 +1,174 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Portuguese (`pt`).
+class AppLocalizationsPt extends AppLocalizations {
+  AppLocalizationsPt([String locale = 'pt']) : super(locale);
+
+  @override
+  String get appTitle => 'Monatiza';
+
+  @override
+  String get lockUnlockButton => 'Desbloquear';
+
+  @override
+  String get lockReason => 'Desbloqueie o Monatiza para continuar';
+
+  @override
+  String get lockError => 'Não foi possível desbloquear. Tente novamente.';
+
+  @override
+  String get lockNoScreenLock =>
+      'Configure um bloqueio de tela no dispositivo para usar o Monatiza';
+
+  @override
+  String get newExpenseButton => 'Novo gasto';
+
+  @override
+  String get newExpenseTitle => 'Novo gasto';
+
+  @override
+  String get fieldDescription => 'Descrição';
+
+  @override
+  String get fieldAmount => 'Valor (R\$)';
+
+  @override
+  String get fieldDate => 'Data';
+
+  @override
+  String get fieldCategory => 'Categoria';
+
+  @override
+  String get fieldPaymentMethod => 'Forma de pagamento (opcional)';
+
+  @override
+  String get fieldNote => 'Nota (opcional)';
+
+  @override
+  String get selectHint => 'Selecione';
+
+  @override
+  String get changeDate => 'Alterar';
+
+  @override
+  String get saveButton => 'Salvar';
+
+  @override
+  String get validationRequired => 'Obrigatório';
+
+  @override
+  String get validationInvalidAmount => 'Informe um valor válido';
+
+  @override
+  String get validationSelectCategory => 'Selecione uma categoria';
+
+  @override
+  String get saveSuccess => 'Gasto salvo';
+
+  @override
+  String get scanReceiptButton => 'Ler ticket (QR)';
+
+  @override
+  String get scanReceiptTitle => 'Ler ticket';
+
+  @override
+  String get scanProcessing => 'Lendo o ticket…';
+
+  @override
+  String get scanError =>
+      'Não foi possível ler o ticket. Tente novamente ou use a foto.';
+
+  @override
+  String get scanTryAgain => 'Tentar novamente';
+
+  @override
+  String get scanReviewPending => 'Revisão e salvamento na próxima etapa.';
+
+  @override
+  String get receiptTotalLabel => 'Total';
+
+  @override
+  String get photoReceiptButton => 'Ler ticket (foto)';
+
+  @override
+  String get photoReceiptTitle => 'Ler ticket (foto)';
+
+  @override
+  String get photoTakePhoto => 'Tirar foto';
+
+  @override
+  String get photoChooseGallery => 'Escolher da galeria';
+
+  @override
+  String get photoProcessing => 'Analisando a foto…';
+
+  @override
+  String get photoError => 'Não foi possível ler a foto. Tente novamente.';
+
+  @override
+  String get reviewTitle => 'Revisar ticket';
+
+  @override
+  String get reviewPreparing => 'Preparando a revisão…';
+
+  @override
+  String get reviewCreateCategory => 'Criar categoria';
+
+  @override
+  String get reviewNewCategoryTitle => 'Nova categoria';
+
+  @override
+  String get reviewNewCategoryLabel => 'Nome da categoria';
+
+  @override
+  String reviewUncategorized(int count) {
+    return 'Há $count itens sem categoria. Salvar mesmo assim?';
+  }
+
+  @override
+  String get reviewWarningTitle => 'Verificar valores';
+
+  @override
+  String reviewTotalMismatch(String sum, String total) {
+    return 'A soma dos itens ($sum) é diferente do total ($total).';
+  }
+
+  @override
+  String get reviewWeighedMismatch =>
+      'Há itens ao peso com valor inconsistente.';
+
+  @override
+  String get reviewDateInvalid => 'Data inválida. Não é possível salvar.';
+
+  @override
+  String get reviewDuplicate =>
+      'Este ticket já foi salvo (mesma chave de acesso).';
+
+  @override
+  String get dialogCancel => 'Cancelar';
+
+  @override
+  String get dialogOk => 'OK';
+
+  @override
+  String aiQuotaLabel(int used, int limit) {
+    return 'IA hoje: $used de $limit pedidos';
+  }
+
+  @override
+  String get aiModeSwitchLabel => 'Modo sem IA';
+
+  @override
+  String get aiStatusManual => 'Modo sem IA ativado';
+
+  @override
+  String get aiStatusExhausted => 'Cota diária de IA esgotada';
+
+  @override
+  String get aiStatusOffline => 'Sem conexão com a internet';
+}
