@@ -131,5 +131,64 @@
   "photoError": "Não foi possível ler a foto. Tente novamente.",
   "@photoError": {
     "description": "Shown when the photo reading fails (controlled error)."
+  },
+  "reviewTitle": "Revisar ticket",
+  "@reviewTitle": {
+    "description": "Title of the receipt review screen (RF-02)."
+  },
+  "reviewPreparing": "Preparando a revisão…",
+  "@reviewPreparing": {
+    "description": "Shown while categories are proposed for the receipt."
+  },
+  "reviewCreateCategory": "Criar categoria",
+  "@reviewCreateCategory": {
+    "description": "Button to create a new category for an uncategorized line."
+  },
+  "reviewNewCategoryTitle": "Nova categoria",
+  "@reviewNewCategoryTitle": {
+    "description": "Title of the create-category dialog."
+  },
+  "reviewNewCategoryLabel": "Nome da categoria",
+  "@reviewNewCategoryLabel": {
+    "description": "Label of the new-category name field."
+  },
+  "reviewUncategorized": "Há {count} itens sem categoria. Salvar mesmo assim?",
+  "@reviewUncategorized": {
+    "description": "Confirmation when some lines are left uncategorized.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reviewWarningTitle": "Verificar valores",
+  "@reviewWarningTitle": {
+    "description": "Title of the value-mismatch warning dialog."
+  },
+  "reviewTotalMismatch": "A soma dos itens ({sum}) é diferente do total ({total}).",
+  "@reviewTotalMismatch": {
+    "description": "Warning when the line totals do not add up to the receipt total.",
+    "placeholders": {
+      "sum": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "reviewWeighedMismatch": "Há itens ao peso com valor inconsistente.",
+  "@reviewWeighedMismatch": {
+    "description": "Warning when a weighed line's quantity x unit price is off."
+  },
+  "reviewDateInvalid": "Data inválida. Não é possível salvar.",
+  "@reviewDateInvalid": {
+    "description": "Blocking error when the emission date is invalid."
+  },
+  "reviewDuplicate": "Este ticket já foi salvo (mesma chave de acesso).",
+  "@reviewDuplicate": {
+    "description": "Shown when the access key already exists (RF-02.4)."
+  },
+  "dialogCancel": "Cancelar",
+  "@dialogCancel": {
+    "description": "Generic cancel button in dialogs."
+  },
+  "dialogOk": "OK",
+  "@dialogOk": {
+    "description": "Generic OK button in alert dialogs."
   }
 }

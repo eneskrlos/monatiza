@@ -288,6 +288,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível ler a foto. Tente novamente.'**
   String get photoError;
+
+  /// Title of the receipt review screen (RF-02).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisar ticket'**
+  String get reviewTitle;
+
+  /// Shown while categories are proposed for the receipt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando a revisão…'**
+  String get reviewPreparing;
+
+  /// Button to create a new category for an uncategorized line.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar categoria'**
+  String get reviewCreateCategory;
+
+  /// Title of the create-category dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova categoria'**
+  String get reviewNewCategoryTitle;
+
+  /// Label of the new-category name field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome da categoria'**
+  String get reviewNewCategoryLabel;
+
+  /// Confirmation when some lines are left uncategorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há {count} itens sem categoria. Salvar mesmo assim?'**
+  String reviewUncategorized(int count);
+
+  /// Title of the value-mismatch warning dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar valores'**
+  String get reviewWarningTitle;
+
+  /// Warning when the line totals do not add up to the receipt total.
+  ///
+  /// In pt, this message translates to:
+  /// **'A soma dos itens ({sum}) é diferente do total ({total}).'**
+  String reviewTotalMismatch(String sum, String total);
+
+  /// Warning when a weighed line's quantity x unit price is off.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há itens ao peso com valor inconsistente.'**
+  String get reviewWeighedMismatch;
+
+  /// Blocking error when the emission date is invalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data inválida. Não é possível salvar.'**
+  String get reviewDateInvalid;
+
+  /// Shown when the access key already exists (RF-02.4).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este ticket já foi salvo (mesma chave de acesso).'**
+  String get reviewDuplicate;
+
+  /// Generic cancel button in dialogs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get dialogCancel;
+
+  /// Generic OK button in alert dialogs.
+  ///
+  /// In pt, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
 }
 
 class _AppLocalizationsDelegate

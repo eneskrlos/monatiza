@@ -24,3 +24,15 @@ class SefazParseException extends ReceiptReadException {
 class ReceiptImageException extends ReceiptReadException {
   const ReceiptImageException(super.message);
 }
+
+/// A receipt with the same (non-empty) NFC-e access key is already stored, so
+/// it is not saved again (RF-02.4, T-10).
+class DuplicateReceiptException implements Exception {
+  const DuplicateReceiptException(this.accessKey);
+
+  /// The access key that already exists.
+  final String accessKey;
+
+  @override
+  String toString() => 'DuplicateReceiptException: $accessKey';
+}
