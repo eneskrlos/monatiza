@@ -7,31 +7,38 @@ import 'package:monatiza/modules/ai/ai.dart'
         AiProductInput;
 import 'package:monatiza/modules/categories/categories.dart'
     show Category, reservedCategoryId;
+import 'package:monatiza/modules/receipts/data/category_rule_lookup.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
 
 /// Builds the review rows for a [ReceiptDraft], resolving each line's proposed
-/// category in this order (decision T-10 #1):
-///   (a) `product_catalog` by code + cnpj (source APP);
-///   (b) the AI suggestion — already attached for a photo, or obtained by
-///       calling the text categorizer for the QR lines not found in (a);
-///   (c) the reserved "Sem categoria".
-/// If the AI fails or has no quota, the affected lines stay uncategorized
-/// without blocking (decision T-10 #1).
+/// category.
+///
+/// With AI (RF-03, decision T-10 #1): (a) `product_catalog` by code+cnpj →
+/// (b) the AI suggestion (attached for a photo, or the text categorizer for the
+/// QR lines not in (a)) → (c) the reserved "Sem categoria". If the AI fails or
+/// has no quota, the affected lines stay uncategorized without blocking.
+///
+/// In the no-AI mode (RF-05.6, T-11): (a) `product_catalog` → (b)
+/// `category_rule` by keyword → (c) "Sem categoria". The AI is never called.
 class ReceiptPreparer {
   const ReceiptPreparer({
     required ProductCatalogLookup catalog,
+    required CategoryRuleLookup categoryRules,
     required AiCategorizer categorizer,
   })  : _productCatalog = catalog,
+        _ruleLookup = categoryRules,
         _aiCategorizer = categorizer;
 
   final ProductCatalogLookup _productCatalog;
+  final CategoryRuleLookup _ruleLookup;
   final AiCategorizer _aiCategorizer;
 
   Future<List<ReceiptItemReview>> prepare({
     required ReceiptDraft draft,
     required List<Category> leafCategories,
+    required bool useAi,
     List<AiCategorySuggestion>? aiSuggestions,
   }) async {
     final leafIds = {for (final c in leafCategories) c.id};
@@ -47,8 +54,6 @@ class ReceiptPreparer {
         for (final s in aiSuggestions) s.index: s,
     };
 
-    // Lines still uncategorized after (a)+(b-photo): candidates for the QR AI
-    // call, kept with their original index.
     final rows = List<ReceiptItemReview?>.filled(draft.items.length, null);
     final pending = <int>[];
 
@@ -62,32 +67,63 @@ class ReceiptPreparer {
         continue;
       }
 
-      // (b) AI suggestion already attached (photo path).
+      // (b) AI suggestion already attached (photo path, AI mode).
       final suggestion = suggestionByIndex[i];
-      if (suggestion != null) {
+      if (useAi && suggestion != null) {
         rows[i] = _fromSuggestion(item, suggestion, nameToId);
         continue;
       }
 
-      // Otherwise this QR line needs the text categorizer, or stays reserved.
       pending.add(i);
     }
 
     if (pending.isNotEmpty) {
-      final results = await _categorizeQr(
-        [for (final i in pending) draft.items[i]],
-        pending,
-        [for (final c in leafCategories) c.name],
-      );
-      for (final i in pending) {
-        final suggestion = results[i];
-        rows[i] = suggestion == null
-            ? _row(draft.items[i], reservedCategoryId, CategorySource.ai, null)
-            : _fromSuggestion(draft.items[i], suggestion, nameToId);
+      if (useAi) {
+        await _fillWithAi(draft, pending, leafCategories, nameToId, rows);
+      } else {
+        await _fillWithRules(draft, pending, leafIds, rows);
       }
     }
 
     return [for (final row in rows) row!];
+  }
+
+  /// (b, AI mode) categorizes the pending QR lines with the text categorizer.
+  Future<void> _fillWithAi(
+    ReceiptDraft draft,
+    List<int> pending,
+    List<Category> leafCategories,
+    Map<String, String> nameToId,
+    List<ReceiptItemReview?> rows,
+  ) async {
+    final results = await _categorizeQr(
+      [for (final i in pending) draft.items[i]],
+      pending,
+      [for (final c in leafCategories) c.name],
+    );
+    for (final i in pending) {
+      final suggestion = results[i];
+      rows[i] = suggestion == null
+          ? _row(draft.items[i], reservedCategoryId, CategorySource.ai, null)
+          : _fromSuggestion(draft.items[i], suggestion, nameToId);
+    }
+  }
+
+  /// (b, no-AI mode) proposes a category by keyword from `category_rule`.
+  Future<void> _fillWithRules(
+    ReceiptDraft draft,
+    List<int> pending,
+    Set<String> leafIds,
+    List<ReceiptItemReview?> rows,
+  ) async {
+    final rules = await _ruleLookup.rules();
+    for (final i in pending) {
+      final item = draft.items[i];
+      final ruleId = CategoryRuleLookup.match(rules, item.description);
+      rows[i] = (ruleId != null && leafIds.contains(ruleId))
+          ? _row(item, ruleId, CategorySource.app, null)
+          : _row(item, reservedCategoryId, CategorySource.app, null);
+    }
   }
 
   /// Calls the text categorizer for the pending QR lines. Returns a map
@@ -125,10 +161,8 @@ class ReceiptPreparer {
   ) {
     final leafId = nameToId[suggestion.category];
     if (leafId != null) {
-      // A valid leaf category; keep the name in ai_suggested_category.
       return _row(item, leafId, CategorySource.ai, suggestion.category);
     }
-    // "Sem categoria": keep the proposed new-category name (if any).
     return _row(
       item,
       reservedCategoryId,

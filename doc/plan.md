@@ -93,7 +93,7 @@ Decisión del 18/12/2026 (D-20): se usa **Gemini con el plan gratuito de la Gemi
 
 ### RF-05 Cuota gratuita de IA y modo sin IA
 
-1. Indicador en la pantalla principal del **uso de la cuota gratuita del día** (por ejemplo "IA hoje: 12 de N pedidos"), con barra de progreso. N = límite de pedidos por día del modelo elegido en el plan gratuito: **pendiente de confirmar en AI Studio (P-02)**; no fijarlo en el código sin confirmación.
+1. Indicador en la pantalla principal del **uso de la cuota gratuita del día** (por ejemplo "IA hoje: 12 de N pedidos"), con barra de progreso. N = límite de pedidos por día del modelo elegido en el plan gratuito: **500 RPD** (P-02 resuelta, D-59); se guarda como **constante configurable en un solo lugar** porque Google lo cambia seguido.
 2. Cada llamada se registra en `ai_usage` (fecha, dispositivo, tokens de entrada y salida que informe la respuesta) y se sincroniza, porque la cuota es **por proyecto** (compartida por los dos celulares). Los límites diarios se reinician a medianoche hora del Pacífico, según la documentación de Gemini.
 3. Umbrales: < 80 % normal; 80–99 % aviso; 100 % → modo sin IA automático hasta el reinicio de la cuota.
 4. También pasa a modo sin IA si no hay internet o si la API responde que se agotó la cuota (error de límite de uso). El ticket no se pierde.

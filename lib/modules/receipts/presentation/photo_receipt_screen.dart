@@ -5,7 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
-import 'package:monatiza/modules/ai/ai.dart' show AiException;
+import 'package:monatiza/modules/ai/ai.dart'
+    show AiException, aiAvailabilityProvider;
 import 'package:monatiza/modules/categories/categories.dart'
     show activeLeafCategoriesProvider;
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
@@ -33,26 +34,40 @@ class _PhotoReceiptScreenState extends ConsumerState<PhotoReceiptScreen> {
   Future<void> _pick(ImageSource source) async {
     final picked = await _picker.pickImage(source: source);
     if (picked == null) return;
-    final bytes = await picked.readAsBytes();
     if (!mounted) return;
 
     setState(() => _state = const AsyncValue.loading());
     try {
-      final leaves = await ref.read(activeLeafCategoriesProvider.future);
-      final result = await ref.read(photoReceiptReaderProvider).read(
-            bytes,
-            leafCategories: [for (final c in leaves) c.name],
-          );
-      if (!mounted) return;
-      context.pushReplacement(
-        '/revisar-ticket',
-        extra: ReceiptReviewArgs(
+      final availability = await ref.read(aiAvailabilityProvider.future);
+      final ReceiptReviewArgs args;
+      if (availability.isEnabled) {
+        // AI mode: Gemini extracts the receipt and proposes categories (T-09).
+        final bytes = await picked.readAsBytes();
+        final leaves = await ref.read(activeLeafCategoriesProvider.future);
+        final result = await ref.read(photoReceiptReaderProvider).read(
+              bytes,
+              leafCategories: [for (final c in leaves) c.name],
+            );
+        args = ReceiptReviewArgs(
           draft: result.draft,
           source: 'PHOTO',
           extractionSource: 'AI',
+          useAi: true,
           suggestions: result.suggestions,
-        ),
-      );
+        );
+      } else {
+        // No-AI mode: read the photo on-device with ML Kit (RF-05.6).
+        final draft =
+            await ref.read(mlKitReceiptReaderProvider).readFromFile(picked.path);
+        args = ReceiptReviewArgs(
+          draft: draft,
+          source: 'PHOTO',
+          extractionSource: 'APP_OCR',
+          useAi: false,
+        );
+      }
+      if (!mounted) return;
+      context.pushReplacement('/revisar-ticket', extra: args);
     } on ReceiptReadException catch (error, stack) {
       if (!mounted) return;
       setState(() => _state = AsyncValue.error(error, stack));

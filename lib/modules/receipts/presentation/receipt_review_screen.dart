@@ -25,6 +25,7 @@ class ReceiptReviewArgs {
     required this.draft,
     required this.source,
     required this.extractionSource,
+    required this.useAi,
     this.suggestions,
   });
 
@@ -33,10 +34,14 @@ class ReceiptReviewArgs {
   /// QR | PHOTO.
   final String source;
 
-  /// SEFAZ | AI.
+  /// SEFAZ | AI | APP_OCR.
   final String extractionSource;
 
-  /// AI suggestions attached by the photo path (T-09); null for QR.
+  /// Whether the AI was available for this read (gates the QR text categorizer
+  /// and selects the AI vs `category_rule` fallback, T-11).
+  final bool useAi;
+
+  /// AI suggestions attached by the photo path (T-09); null for QR / no-AI.
   final List<AiCategorySuggestion>? suggestions;
 }
 
@@ -75,6 +80,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       final rows = await ref.read(receiptPreparerProvider).prepare(
             draft: widget.args.draft,
             leafCategories: leaves,
+            useAi: widget.args.useAi,
             aiSuggestions: widget.args.suggestions,
           );
       if (!mounted) return;
@@ -92,6 +98,13 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       setState(() => _rows = AsyncValue.error(error, stack));
     }
   }
+
+  /// Origin icon per item (RF-05.7): AI = sparkles, App = phone, User = pencil.
+  IconData _sourceIcon(CategorySource source) => switch (source) {
+        CategorySource.ai => Icons.auto_awesome,
+        CategorySource.app => Icons.smartphone,
+        CategorySource.user => Icons.edit,
+      };
 
   void _setCategory(int index, String? categoryId) {
     if (categoryId == null) return;
@@ -194,8 +207,9 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Icon(_sourceIcon(item.categorySource), size: 16),
+              const SizedBox(width: 6),
               Expanded(child: Text(item.description)),
               Text(Money.formatBrl(item.totalPriceCents)),
             ],

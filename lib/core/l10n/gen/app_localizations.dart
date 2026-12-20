@@ -366,6 +366,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'OK'**
   String get dialogOk;
+
+  /// Daily AI quota usage indicator (RF-05.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'IA hoje: {used} de {limit} pedidos'**
+  String aiQuotaLabel(int used, int limit);
+
+  /// Manual no-AI mode switch (RF-05.5).
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo sem IA'**
+  String get aiModeSwitchLabel;
+
+  /// Shown when the user forced the no-AI mode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo sem IA ativado'**
+  String get aiStatusManual;
+
+  /// Shown when the daily AI quota is used up (RF-05.3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Cota diária de IA esgotada'**
+  String get aiStatusExhausted;
+
+  /// Shown when there is no network (RF-05.4).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem conexão com a internet'**
+  String get aiStatusOffline;
 }
 
 class _AppLocalizationsDelegate

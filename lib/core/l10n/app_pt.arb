@@ -190,5 +190,29 @@
   "dialogOk": "OK",
   "@dialogOk": {
     "description": "Generic OK button in alert dialogs."
+  },
+  "aiQuotaLabel": "IA hoje: {used} de {limit} pedidos",
+  "@aiQuotaLabel": {
+    "description": "Daily AI quota usage indicator (RF-05.1).",
+    "placeholders": {
+      "used": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "aiModeSwitchLabel": "Modo sem IA",
+  "@aiModeSwitchLabel": {
+    "description": "Manual no-AI mode switch (RF-05.5)."
+  },
+  "aiStatusManual": "Modo sem IA ativado",
+  "@aiStatusManual": {
+    "description": "Shown when the user forced the no-AI mode."
+  },
+  "aiStatusExhausted": "Cota diária de IA esgotada",
+  "@aiStatusExhausted": {
+    "description": "Shown when the daily AI quota is used up (RF-05.3)."
+  },
+  "aiStatusOffline": "Sem conexão com a internet",
+  "@aiStatusOffline": {
+    "description": "Shown when there is no network (RF-05.4)."
   }
 }

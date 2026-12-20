@@ -18,6 +18,14 @@ export 'domain/ai_exceptions.dart'
         AiUnavailableException,
         AiInvalidResponseException,
         AiNotConfiguredException;
+export 'domain/ai_manual_switch.dart' show AiManualSwitch;
+export 'domain/ai_quota.dart'
+    show
+        AiQuota,
+        AiMode,
+        AiAvailability,
+        kAiFreeTierDailyRequests,
+        kAiQuotaWarningFraction;
 export 'domain/ai_receipt_reader.dart'
     show AiReceiptReader, AiReceiptImage, AiReceiptItem, AiReceiptExtraction;
 export 'presentation/ai_providers.dart'
@@ -25,4 +33,8 @@ export 'presentation/ai_providers.dart'
         firebaseReadyProvider,
         aiCategorizerProvider,
         aiReceiptReaderProvider,
-        aiUsageRecorderProvider;
+        aiUsageRecorderProvider,
+        aiUsageCounterProvider,
+        aiManualSwitchProvider,
+        aiGateProvider,
+        aiAvailabilityProvider;

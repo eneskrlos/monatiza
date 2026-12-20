@@ -5,7 +5,9 @@ import 'package:monatiza/core/identity/identity_providers.dart';
 import 'package:monatiza/core/sync/sync_providers.dart';
 import 'package:monatiza/modules/ai/ai.dart'
     show aiCategorizerProvider, aiReceiptReaderProvider;
+import 'package:monatiza/modules/receipts/data/category_rule_lookup.dart';
 import 'package:monatiza/modules/receipts/data/image_reducer.dart';
+import 'package:monatiza/modules/receipts/data/mlkit_receipt_reader.dart';
 import 'package:monatiza/modules/receipts/data/photo_receipt_reader.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
@@ -44,10 +46,21 @@ final productCatalogLookupProvider = Provider<ProductCatalogLookup>((ref) {
   return ProductCatalogLookup(ref.watch(appDatabaseProvider));
 });
 
-/// Builds the review rows resolving each line's proposed category (T-10).
+/// Reads `category_rule` for the no-AI category fallback (RF-05.6).
+final categoryRuleLookupProvider = Provider<CategoryRuleLookup>((ref) {
+  return CategoryRuleLookup(ref.watch(appDatabaseProvider));
+});
+
+/// Reads a receipt photo on-device with ML Kit (no-AI mode, RF-05.6).
+final mlKitReceiptReaderProvider = Provider<MlKitReceiptReader>((ref) {
+  return MlKitReceiptReader();
+});
+
+/// Builds the review rows resolving each line's proposed category (T-10/T-11).
 final receiptPreparerProvider = Provider<ReceiptPreparer>((ref) {
   return ReceiptPreparer(
     catalog: ref.watch(productCatalogLookupProvider),
+    categoryRules: ref.watch(categoryRuleLookupProvider),
     categorizer: ref.watch(aiCategorizerProvider),
   );
 });
