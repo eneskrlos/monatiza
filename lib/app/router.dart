@@ -30,6 +30,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/foto-ticket',
         builder: (context, state) => const PhotoReceiptScreen(),
       ),
+      GoRoute(
+        path: '/revisar-ticket',
+        builder: (context, state) =>
+            ReceiptReviewScreen(args: state.extra! as ReceiptReviewArgs),
+      ),
     ],
   );
 });

@@ -1,0 +1,185 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:monatiza/core/database/app_database.dart' as appdb;
+import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/modules/ai/ai.dart'
+    show
+        AiCategorizationRequest,
+        AiCategorizationResult,
+        AiCategorizer,
+        AiCategorySuggestion;
+import 'package:monatiza/modules/categories/categories.dart';
+import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
+import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
+import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
+import 'package:monatiza/modules/receipts/receipts.dart';
+import 'package:monatiza/modules/receipts/domain/receipt_repository.dart';
+import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
+
+/// Not used in the photo path (every line already carries a suggestion).
+class _UnusedCategorizer implements AiCategorizer {
+  @override
+  Future<AiCategorizationResult> categorize(AiCategorizationRequest request) async =>
+      throw StateError('should not be called');
+}
+
+class _FakeReceiptRepository implements ReceiptRepository {
+  ConfirmedReceipt? last;
+  int calls = 0;
+
+  @override
+  Future<String> save(ConfirmedReceipt receipt) async {
+    calls++;
+    last = receipt;
+    return 'receipt-id';
+  }
+}
+
+ReceiptItemDraft _item(String description) => ReceiptItemDraft(
+      description: description,
+      quantity: 1,
+      unit: 'UN',
+      unitPriceCents: 100,
+      totalPriceCents: 100,
+    );
+
+Widget _harness(
+  appdb.AppDatabase db,
+  _FakeReceiptRepository repo,
+  ReceiptReviewArgs args,
+) {
+  final categories = <Category>[
+    const Category(id: 'cat1', name: 'Comida', parentId: null, active: true),
+    const Category(id: 'cat2', name: 'Limpeza', parentId: null, active: true),
+    const Category(
+        id: reservedCategoryId,
+        name: 'Sem categoria',
+        parentId: null,
+        active: true),
+  ];
+  final leaves = categories.where((c) => c.id != reservedCategoryId).toList();
+
+  final router = GoRouter(
+    initialLocation: '/review',
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+      GoRoute(
+        path: '/review',
+        builder: (context, state) => ReceiptReviewScreen(args: args),
+      ),
+    ],
+  );
+
+  return ProviderScope(
+    overrides: [
+      activeCategoriesProvider.overrideWith((ref) async => categories),
+      activeLeafCategoriesProvider.overrideWith((ref) async => leaves),
+      receiptPreparerProvider.overrideWithValue(
+        ReceiptPreparer(
+          catalog: ProductCatalogLookup(db),
+          categorizer: _UnusedCategorizer(),
+        ),
+      ),
+      receiptRepositoryProvider.overrideWith((ref) async => repo),
+    ],
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR'), Locale('pt')],
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        FLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      builder: (context, child) => FTheme(
+        data: FTheme.neutral.light.touch,
+        child: child!,
+      ),
+    ),
+  );
+}
+
+void main() {
+  late appdb.AppDatabase db;
+  setUp(() => db = appdb.AppDatabase(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  ReceiptReviewArgs photoArgs(List<AiCategorySuggestion> suggestions) =>
+      ReceiptReviewArgs(
+        draft: ReceiptDraft(
+          items: [_item('Arroz'), _item('Sabão')],
+          totalCents: 200,
+          issuedAt: '2026-12-11T09:17:46-03:00',
+          merchant: 'Loja',
+        ),
+        source: 'PHOTO',
+        extractionSource: 'AI',
+        suggestions: suggestions,
+      );
+
+  testWidgets('renders the lines read from the receipt', (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(
+      db,
+      repo,
+      photoArgs(const [
+        AiCategorySuggestion(index: 0, category: 'Comida'),
+        AiCategorySuggestion(index: 1, category: 'Limpeza'),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Arroz'), findsOneWidget);
+    expect(find.text('Sabão'), findsOneWidget);
+    expect(find.text('Loja'), findsOneWidget);
+  });
+
+  testWidgets('saves a fully categorized receipt and navigates home',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(
+      db,
+      repo,
+      photoArgs(const [
+        AiCategorySuggestion(index: 0, category: 'Comida'),
+        AiCategorySuggestion(index: 1, category: 'Limpeza'),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, 1);
+    expect(repo.last!.source, 'PHOTO');
+    expect(repo.last!.items.length, 2);
+  });
+
+  testWidgets('asks for confirmation when a line is uncategorized',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(
+      db,
+      repo,
+      photoArgs(const [
+        AiCategorySuggestion(index: 0, category: 'Comida'),
+        AiCategorySuggestion(index: 1, category: 'Sem categoria'),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    // The confirmation dialog appeared; cancelling does not save.
+    expect(find.textContaining('sem categoria'), findsWidgets);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 0);
+  });
+}

@@ -13,6 +13,8 @@ export 'domain/receipt_exceptions.dart'
         ReceiptImageException;
 export 'presentation/photo_receipt_screen.dart' show PhotoReceiptScreen;
 export 'presentation/qr_scanner_screen.dart' show QrScannerScreen;
+export 'presentation/receipt_review_screen.dart'
+    show ReceiptReviewScreen, ReceiptReviewArgs;
 export 'presentation/receipt_providers.dart'
     show
         receiptQrReaderProvider,

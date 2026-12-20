@@ -109,4 +109,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get photoError => 'Não foi possível ler a foto. Tente novamente.';
+
+  @override
+  String get reviewTitle => 'Revisar ticket';
+
+  @override
+  String get reviewPreparing => 'Preparando a revisão…';
+
+  @override
+  String get reviewCreateCategory => 'Criar categoria';
+
+  @override
+  String get reviewNewCategoryTitle => 'Nova categoria';
+
+  @override
+  String get reviewNewCategoryLabel => 'Nome da categoria';
+
+  @override
+  String reviewUncategorized(int count) {
+    return 'Há $count itens sem categoria. Salvar mesmo assim?';
+  }
+
+  @override
+  String get reviewWarningTitle => 'Verificar valores';
+
+  @override
+  String reviewTotalMismatch(String sum, String total) {
+    return 'A soma dos itens ($sum) é diferente do total ($total).';
+  }
+
+  @override
+  String get reviewWeighedMismatch =>
+      'Há itens ao peso com valor inconsistente.';
+
+  @override
+  String get reviewDateInvalid => 'Data inválida. Não é possível salvar.';
+
+  @override
+  String get reviewDuplicate =>
+      'Este ticket já foi salvo (mesma chave de acesso).';
+
+  @override
+  String get dialogCancel => 'Cancelar';
+
+  @override
+  String get dialogOk => 'OK';
 }
