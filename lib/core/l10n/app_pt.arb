@@ -107,5 +107,29 @@
   "receiptTotalLabel": "Total",
   "@receiptTotalLabel": {
     "description": "Label for the receipt total."
+  },
+  "photoReceiptButton": "Ler ticket (foto)",
+  "@photoReceiptButton": {
+    "description": "Home button that opens the photo receipt screen."
+  },
+  "photoReceiptTitle": "Ler ticket (foto)",
+  "@photoReceiptTitle": {
+    "description": "Title of the photo receipt screen (RF-04)."
+  },
+  "photoTakePhoto": "Tirar foto",
+  "@photoTakePhoto": {
+    "description": "Button to capture the receipt photo with the camera."
+  },
+  "photoChooseGallery": "Escolher da galeria",
+  "@photoChooseGallery": {
+    "description": "Button to choose the receipt photo from the gallery."
+  },
+  "photoProcessing": "Analisando a foto…",
+  "@photoProcessing": {
+    "description": "Shown while the photo is sent to Gemini and parsed."
+  },
+  "photoError": "Não foi possível ler a foto. Tente novamente.",
+  "@photoError": {
+    "description": "Shown when the photo reading fails (controlled error)."
   }
 }

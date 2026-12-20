@@ -3,9 +3,19 @@
 /// Only this file may be imported by other modules.
 library;
 
+export 'domain/photo_read_result.dart' show PhotoReadResult;
 export 'domain/receipt_draft.dart' show ReceiptDraft, ReceiptItemDraft;
 export 'domain/receipt_exceptions.dart'
-    show ReceiptReadException, SefazFetchException, SefazParseException;
+    show
+        ReceiptReadException,
+        SefazFetchException,
+        SefazParseException,
+        ReceiptImageException;
+export 'presentation/photo_receipt_screen.dart' show PhotoReceiptScreen;
 export 'presentation/qr_scanner_screen.dart' show QrScannerScreen;
 export 'presentation/receipt_providers.dart'
-    show receiptQrReaderProvider, sefazClientProvider;
+    show
+        receiptQrReaderProvider,
+        sefazClientProvider,
+        imageReducerProvider,
+        photoReceiptReaderProvider;

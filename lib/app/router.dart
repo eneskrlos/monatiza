@@ -26,6 +26,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/escanear-ticket',
         builder: (context, state) => const QrScannerScreen(),
       ),
+      GoRoute(
+        path: '/foto-ticket',
+        builder: (context, state) => const PhotoReceiptScreen(),
+      ),
     ],
   );
 });

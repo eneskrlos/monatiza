@@ -30,6 +30,11 @@ class HomePlaceholderScreen extends StatelessWidget {
               onPress: () => context.push('/escanear-ticket'),
               child: Text(l10n.scanReceiptButton),
             ),
+            const SizedBox(height: 12),
+            FButton(
+              onPress: () => context.push('/foto-ticket'),
+              child: Text(l10n.photoReceiptButton),
+            ),
           ],
         ),
       ),

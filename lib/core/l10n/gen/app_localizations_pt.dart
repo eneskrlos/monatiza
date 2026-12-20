@@ -91,4 +91,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get receiptTotalLabel => 'Total';
+
+  @override
+  String get photoReceiptButton => 'Ler ticket (foto)';
+
+  @override
+  String get photoReceiptTitle => 'Ler ticket (foto)';
+
+  @override
+  String get photoTakePhoto => 'Tirar foto';
+
+  @override
+  String get photoChooseGallery => 'Escolher da galeria';
+
+  @override
+  String get photoProcessing => 'Analisando a foto…';
+
+  @override
+  String get photoError => 'Não foi possível ler a foto. Tente novamente.';
 }

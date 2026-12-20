@@ -18,5 +18,11 @@ export 'domain/ai_exceptions.dart'
         AiUnavailableException,
         AiInvalidResponseException,
         AiNotConfiguredException;
+export 'domain/ai_receipt_reader.dart'
+    show AiReceiptReader, AiReceiptImage, AiReceiptItem, AiReceiptExtraction;
 export 'presentation/ai_providers.dart'
-    show firebaseReadyProvider, aiCategorizerProvider, aiUsageRecorderProvider;
+    show
+        firebaseReadyProvider,
+        aiCategorizerProvider,
+        aiReceiptReaderProvider,
+        aiUsageRecorderProvider;

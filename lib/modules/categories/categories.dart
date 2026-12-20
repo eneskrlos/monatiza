@@ -17,4 +17,7 @@ export 'domain/category_repository.dart' show CategoryRepository;
 export 'domain/initial_categories.dart' show reservedCategoryId;
 export 'domain/user_role.dart' show UserRole;
 export 'presentation/category_providers.dart'
-    show categoryRepositoryProvider, activeCategoriesProvider;
+    show
+        categoryRepositoryProvider,
+        activeCategoriesProvider,
+        activeLeafCategoriesProvider;

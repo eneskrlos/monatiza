@@ -28,6 +28,7 @@ App Android en Flutter, sin servidor ni nube, para que Ernes y su pareja registr
 | Gráficas | `fl_chart` 1.3.x | Barras y líneas |
 | Base de datos | `drift` ≥ 2.32 + `sqlite3` 3.x con SQLite3MultipleCiphers (`PRAGMA key`) | SQLite local cifrada |
 | QR | `mobile_scanner` | QR de la NFC-e y QR de emparejamiento |
+| Foto | `image_picker`, `image` | Tomar/elegir la foto del ticket; reducir a ~1.500 px y quitar metadatos EXIF/GPS antes de enviarla (D-54) |
 | Texto sin IA | `google_mlkit_text_recognition` | Leer la foto en el celular (modo sin IA) |
 | IA | `firebase_core`, `firebase_ai`, `firebase_app_check` | Gemini (plan gratuito) vía Firebase AI Logic; sin clave en la app |
 | Seguridad | `local_auth` 3.x, `flutter_secure_storage` | Huella; guardar claves |
@@ -87,8 +88,7 @@ Decisión del 18/12/2026 (D-20): se usa **Gemini con el plan gratuito de la Gemi
 7. Con QR, Gemini recibe solo la lista de productos (texto) y devuelve las categorías.
 8. Validar siempre la respuesta (JSON válido, categorías existentes, sumas). Si es inválida, ofrecer reintentar o pasar a modo sin IA.
 9. **Privacidad (aceptada por Ernes):** en el plan gratuito, Google indica que los datos enviados se usan para mejorar sus productos. Solo se envía la foto del ticket o la lista de productos; nunca datos de la base.
-10. Prompt de sistema (borrador, ajustar con Ernes, P-07):
-   > Eres un extractor de tickets de compra. Lee la imagen y devuelve cada producto con su precio total de línea y la categoría más adecuada de la lista dada. Si una línea es un descuento, inclúyela con precio negativo. Si no puedes leer un dato, usa la categoría "Sem categoria" y no inventes valores.
+10. Prompt de sistema del camino imagen: **definitivo (P-07 resuelta), ver D-52** en `memory.md` (portugués; incluye "CPF do consumidor" entre los datos a ignorar). El camino texto usa el prompt de D-49.
 11. Diseño: el módulo `ai` expone una interfaz de proveedor (por ejemplo `AiReceiptProvider`) para poder cambiar de proveedor (Claude u otro) más adelante sin tocar los demás módulos.
 
 ### RF-05 Cuota gratuita de IA y modo sin IA
@@ -210,6 +210,8 @@ Referencia en JSON Schema. En Firebase AI Logic se construye con `Schema.*`; los
 ```
 
 Los nombres de categorías dentro de `category` (por ejemplo "Comida", "Sem categoria") van en pt_BR: son datos, no código.
+
+Los montos del esquema (`total`, `unit_price`, `total_price`) llegan como `number` en reales y se convierten a **centavos enteros con `round()`** (D-55). La fecha `issued_at` sin zona recibe el offset **`-03:00`** (D-55). `suggested_new_category` es **nullable** (D-55/D-49).
 
 ## 7. Categorías iniciales
 
