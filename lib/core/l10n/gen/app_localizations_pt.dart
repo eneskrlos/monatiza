@@ -69,4 +69,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get saveSuccess => 'Gasto salvo';
+
+  @override
+  String get scanReceiptButton => 'Ler ticket (QR)';
+
+  @override
+  String get scanReceiptTitle => 'Ler ticket';
+
+  @override
+  String get scanProcessing => 'Lendo o ticket…';
+
+  @override
+  String get scanError =>
+      'Não foi possível ler o ticket. Tente novamente ou use a foto.';
+
+  @override
+  String get scanTryAgain => 'Tentar novamente';
+
+  @override
+  String get scanReviewPending => 'Revisão e salvamento na próxima etapa.';
+
+  @override
+  String get receiptTotalLabel => 'Total';
 }
