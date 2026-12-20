@@ -39,6 +39,9 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-31 | 19/12/2026 | **UUID v4** (paquete `uuid`, autorizado como dependencia directa) para los IDs de todas las filas, generados en el celular. Utilidad en `core/sync` | IDs únicos sin servidor |
 | D-32 | 19/12/2026 | **Fechas**: se guardan en ISO 8601 **con offset** (los tickets SEFAZ traen `-03:00`); la interfaz muestra `dd/mm/aaaa`. Utilidad en `core/time` | Preservar la zona horaria del ticket |
 | D-33 | 19/12/2026 | **Dinero**: el parseo rechaza montos con más de 2 decimales; el formato usa intl pt_BR, con **espacio no separable (`\u00A0`)** tras `R$`. Utilidad en `core/money` | Reglas de formato brasileñas |
+| D-34 | 19/12/2026 | **Bloqueo (RF-08)**: la app arranca bloqueada y se bloquea en `paused`/`detached` (no en `inactive`/`hidden`), ignorando el ciclo de vida mientras una autenticación está en curso. Desbloqueo con `local_auth` (`biometricOnly: false` → biometría o credencial del sistema; `persistAcrossBackgrounding: true`). Al reanudar: autenticación automática + botón "Desbloquear". Sin interruptor para desactivarlo en el MVP | Confirmado por Ernes |
+| D-35 | 19/12/2026 | Si el dispositivo **no tiene bloqueo de pantalla** (`isDeviceSupported() == false`), se muestra el mensaje pt_BR "Configure um bloqueio de tela no dispositivo para usar o Monatiza" y **no se permite el acceso** | Pedido de Ernes |
+| D-36 | 19/12/2026 | Cambios nativos Android para `local_auth`: `MainActivity` extiende `FlutterFragmentActivity` y se añade el permiso `USE_BIOMETRIC` en el manifest | Requisito del plugin |
 
 ## Convenciones
 
