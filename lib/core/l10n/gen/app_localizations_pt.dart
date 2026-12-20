@@ -24,4 +24,49 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get lockNoScreenLock =>
       'Configure um bloqueio de tela no dispositivo para usar o Monatiza';
+
+  @override
+  String get newExpenseButton => 'Novo gasto';
+
+  @override
+  String get newExpenseTitle => 'Novo gasto';
+
+  @override
+  String get fieldDescription => 'Descrição';
+
+  @override
+  String get fieldAmount => 'Valor (R\$)';
+
+  @override
+  String get fieldDate => 'Data';
+
+  @override
+  String get fieldCategory => 'Categoria';
+
+  @override
+  String get fieldPaymentMethod => 'Forma de pagamento (opcional)';
+
+  @override
+  String get fieldNote => 'Nota (opcional)';
+
+  @override
+  String get selectHint => 'Selecione';
+
+  @override
+  String get changeDate => 'Alterar';
+
+  @override
+  String get saveButton => 'Salvar';
+
+  @override
+  String get validationRequired => 'Obrigatório';
+
+  @override
+  String get validationInvalidAmount => 'Informe um valor válido';
+
+  @override
+  String get validationSelectCategory => 'Selecione uma categoria';
+
+  @override
+  String get saveSuccess => 'Gasto salvo';
 }

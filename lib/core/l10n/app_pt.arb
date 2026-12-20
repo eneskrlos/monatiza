@@ -19,5 +19,65 @@
   "lockNoScreenLock": "Configure um bloqueio de tela no dispositivo para usar o Monatiza",
   "@lockNoScreenLock": {
     "description": "Shown when the device has no screen lock configured."
+  },
+  "newExpenseButton": "Novo gasto",
+  "@newExpenseButton": {
+    "description": "Home button that opens the manual-expense screen."
+  },
+  "newExpenseTitle": "Novo gasto",
+  "@newExpenseTitle": {
+    "description": "Title of the manual-expense screen (RF-06)."
+  },
+  "fieldDescription": "Descrição",
+  "@fieldDescription": {
+    "description": "Label of the description field."
+  },
+  "fieldAmount": "Valor (R$)",
+  "@fieldAmount": {
+    "description": "Label of the amount field."
+  },
+  "fieldDate": "Data",
+  "@fieldDate": {
+    "description": "Label of the date field."
+  },
+  "fieldCategory": "Categoria",
+  "@fieldCategory": {
+    "description": "Label of the category selector."
+  },
+  "fieldPaymentMethod": "Forma de pagamento (opcional)",
+  "@fieldPaymentMethod": {
+    "description": "Label of the optional payment-method field."
+  },
+  "fieldNote": "Nota (opcional)",
+  "@fieldNote": {
+    "description": "Label of the optional note field."
+  },
+  "selectHint": "Selecione",
+  "@selectHint": {
+    "description": "Placeholder for the category selector."
+  },
+  "changeDate": "Alterar",
+  "@changeDate": {
+    "description": "Button that opens the date picker."
+  },
+  "saveButton": "Salvar",
+  "@saveButton": {
+    "description": "Button that saves the manual expense."
+  },
+  "validationRequired": "Obrigatório",
+  "@validationRequired": {
+    "description": "Shown when a required field is empty."
+  },
+  "validationInvalidAmount": "Informe um valor válido",
+  "@validationInvalidAmount": {
+    "description": "Shown when the amount is not a valid positive number."
+  },
+  "validationSelectCategory": "Selecione uma categoria",
+  "@validationSelectCategory": {
+    "description": "Shown when no category is selected."
+  },
+  "saveSuccess": "Gasto salvo",
+  "@saveSuccess": {
+    "description": "Confirmation shown after a manual expense is saved."
   }
 }

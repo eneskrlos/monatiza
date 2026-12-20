@@ -120,6 +120,96 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Configure um bloqueio de tela no dispositivo para usar o Monatiza'**
   String get lockNoScreenLock;
+
+  /// Home button that opens the manual-expense screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo gasto'**
+  String get newExpenseButton;
+
+  /// Title of the manual-expense screen (RF-06).
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo gasto'**
+  String get newExpenseTitle;
+
+  /// Label of the description field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descrição'**
+  String get fieldDescription;
+
+  /// Label of the amount field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Valor (R\$)'**
+  String get fieldAmount;
+
+  /// Label of the date field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get fieldDate;
+
+  /// Label of the category selector.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categoria'**
+  String get fieldCategory;
+
+  /// Label of the optional payment-method field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Forma de pagamento (opcional)'**
+  String get fieldPaymentMethod;
+
+  /// Label of the optional note field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota (opcional)'**
+  String get fieldNote;
+
+  /// Placeholder for the category selector.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione'**
+  String get selectHint;
+
+  /// Button that opens the date picker.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar'**
+  String get changeDate;
+
+  /// Button that saves the manual expense.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get saveButton;
+
+  /// Shown when a required field is empty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obrigatório'**
+  String get validationRequired;
+
+  /// Shown when the amount is not a valid positive number.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe um valor válido'**
+  String get validationInvalidAmount;
+
+  /// Shown when no category is selected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione uma categoria'**
+  String get validationSelectCategory;
+
+  /// Confirmation shown after a manual expense is saved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gasto salvo'**
+  String get saveSuccess;
 }
 
 class _AppLocalizationsDelegate

@@ -86,6 +86,9 @@ class Receipts extends Table with SyncedColumns {
   TextColumn get paymentMethod => text().nullable()();
 
   IntColumn get totalCents => integer()();
+
+  /// Free-text note (RF-06, manual expenses). Added in schema v2.
+  TextColumn get note => text().nullable()();
 }
 
 @DataClassName('ReceiptItem')

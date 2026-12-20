@@ -33,4 +33,16 @@ class BrDate {
 
   /// Whether [iso] carries a time zone (an offset like `-03:00` or `Z`).
   static bool hasTimeZone(String iso) => _hasZone.hasMatch(iso);
+
+  /// Returns [date]'s calendar day at local midnight as an ISO 8601 string with
+  /// the device's UTC offset (e.g. `2026-12-19T00:00:00.000-03:00`). Used for
+  /// the `issued_at` of a manual expense, which has no time of day (D-45).
+  static String isoLocalMidnight(DateTime date) {
+    final local = DateTime(date.year, date.month, date.day);
+    final offset = local.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hh = offset.inHours.abs().toString().padLeft(2, '0');
+    final mm = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    return '${local.toIso8601String()}$sign$hh:$mm';
+  }
 }
