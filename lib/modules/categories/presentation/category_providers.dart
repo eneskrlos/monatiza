@@ -26,3 +26,11 @@ final activeCategoriesProvider = FutureProvider<List<Category>>((ref) async {
   await repo.seedInitialCategories();
   return repo.activeCategories();
 });
+
+/// The active leaf categories (excluding the reserved "Sem categoria"), the
+/// list sent to the AI (RF-03.4/RF-04.4).
+final activeLeafCategoriesProvider = FutureProvider<List<Category>>((ref) async {
+  final repo = await ref.watch(categoryRepositoryProvider.future);
+  await repo.seedInitialCategories();
+  return repo.activeLeafCategories();
+});

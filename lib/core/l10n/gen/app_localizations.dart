@@ -252,6 +252,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Total'**
   String get receiptTotalLabel;
+
+  /// Home button that opens the photo receipt screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (foto)'**
+  String get photoReceiptButton;
+
+  /// Title of the photo receipt screen (RF-04).
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (foto)'**
+  String get photoReceiptTitle;
+
+  /// Button to capture the receipt photo with the camera.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar foto'**
+  String get photoTakePhoto;
+
+  /// Button to choose the receipt photo from the gallery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher da galeria'**
+  String get photoChooseGallery;
+
+  /// Shown while the photo is sent to Gemini and parsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisando a foto…'**
+  String get photoProcessing;
+
+  /// Shown when the photo reading fails (controlled error).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler a foto. Tente novamente.'**
+  String get photoError;
 }
 
 class _AppLocalizationsDelegate

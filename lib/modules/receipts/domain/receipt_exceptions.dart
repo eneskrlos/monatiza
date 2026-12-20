@@ -19,3 +19,8 @@ class SefazFetchException extends ReceiptReadException {
 class SefazParseException extends ReceiptReadException {
   const SefazParseException(super.message);
 }
+
+/// The chosen photo could not be decoded as an image (T-09).
+class ReceiptImageException extends ReceiptReadException {
+  const ReceiptImageException(super.message);
+}
