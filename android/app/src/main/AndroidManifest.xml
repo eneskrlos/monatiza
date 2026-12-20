@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Required by local_auth for biometric authentication (RF-08). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Required by mobile_scanner to scan NFC-e QR codes (RF-01). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="monatiza"
         android:name="${applicationName}"

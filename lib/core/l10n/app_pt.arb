@@ -79,5 +79,33 @@
   "saveSuccess": "Gasto salvo",
   "@saveSuccess": {
     "description": "Confirmation shown after a manual expense is saved."
+  },
+  "scanReceiptButton": "Ler ticket (QR)",
+  "@scanReceiptButton": {
+    "description": "Home button that opens the QR scanner."
+  },
+  "scanReceiptTitle": "Ler ticket",
+  "@scanReceiptTitle": {
+    "description": "Title of the QR scanner screen."
+  },
+  "scanProcessing": "Lendo o ticket…",
+  "@scanProcessing": {
+    "description": "Shown while the SEFAZ page is being fetched and parsed."
+  },
+  "scanError": "Não foi possível ler o ticket. Tente novamente ou use a foto.",
+  "@scanError": {
+    "description": "Shown when the QR/SEFAZ reading fails (controlled error)."
+  },
+  "scanTryAgain": "Tentar novamente",
+  "@scanTryAgain": {
+    "description": "Button to scan again after an error."
+  },
+  "scanReviewPending": "Revisão e salvamento na próxima etapa.",
+  "@scanReviewPending": {
+    "description": "Note that saving happens on the review screen (T-10)."
+  },
+  "receiptTotalLabel": "Total",
+  "@receiptTotalLabel": {
+    "description": "Label for the receipt total."
   }
 }

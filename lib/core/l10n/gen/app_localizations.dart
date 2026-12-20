@@ -210,6 +210,48 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Gasto salvo'**
   String get saveSuccess;
+
+  /// Home button that opens the QR scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket (QR)'**
+  String get scanReceiptButton;
+
+  /// Title of the QR scanner screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler ticket'**
+  String get scanReceiptTitle;
+
+  /// Shown while the SEFAZ page is being fetched and parsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lendo o ticket…'**
+  String get scanProcessing;
+
+  /// Shown when the QR/SEFAZ reading fails (controlled error).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o ticket. Tente novamente ou use a foto.'**
+  String get scanError;
+
+  /// Button to scan again after an error.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar novamente'**
+  String get scanTryAgain;
+
+  /// Note that saving happens on the review screen (T-10).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão e salvamento na próxima etapa.'**
+  String get scanReviewPending;
+
+  /// Label for the receipt total.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total'**
+  String get receiptTotalLabel;
 }
 
 class _AppLocalizationsDelegate
