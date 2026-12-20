@@ -42,6 +42,12 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 | D-34 | 19/12/2026 | **Bloqueo (RF-08)**: la app arranca bloqueada y se bloquea en `paused`/`detached` (no en `inactive`/`hidden`), ignorando el ciclo de vida mientras una autenticación está en curso. Desbloqueo con `local_auth` (`biometricOnly: false` → biometría o credencial del sistema; `persistAcrossBackgrounding: true`). Al reanudar: autenticación automática + botón "Desbloquear". Sin interruptor para desactivarlo en el MVP | Confirmado por Ernes |
 | D-35 | 19/12/2026 | Si el dispositivo **no tiene bloqueo de pantalla** (`isDeviceSupported() == false`), se muestra el mensaje pt_BR "Configure um bloqueio de tela no dispositivo para usar o Monatiza" y **no se permite el acceso** | Pedido de Ernes |
 | D-36 | 19/12/2026 | Cambios nativos Android para `local_auth`: `MainActivity` extiende `FlutterFragmentActivity` y se añade el permiso `USE_BIOMETRIC` en el manifest | Requisito del plugin |
+| D-37 | 19/12/2026 | **Device id** (`updated_by` y `nodeId` del HLC): UUID generado una vez por dispositivo y guardado en `flutter_secure_storage` (`core/sync/DeviceIdentity`, clave `device_id`). Era el punto que T-03 dejó fuera | Toda fila necesita `updated_by`; cada celular debe tener un id estable y distinto |
+| D-38 | 19/12/2026 | **Reloj HLC vivo** (`core/sync/HlcClock`): mantiene el HLC actual en memoria y entrega uno estrictamente mayor en cada escritura (`issue()`). Se inicializa con el mayor `updated_at` presente en la base (o la hora de pared si está vacía) para no retroceder tras reiniciar | Hacía falta un reloj con estado, no solo el tipo `Hlc` de T-03 |
+| D-39 | 19/12/2026 | **Semilla de categorías con UUIDs fijos** (iguales en ambos celulares) e **HLC mínima fija** (`seedHlc = 000000000000000-0000-seed`, `updated_by = seed`), para que al sincronizar converjan en una sola fila por categoría y cualquier edición real les gane. `seedInitialCategories()` es idempotente (`insertOrIgnore`) y se llama en el primer arranque, no en la migración | Evitar duplicados tras sincronizar |
+| D-40 | 19/12/2026 | **Autorización ADMIN** con el enum `UserRole` (ADMIN/MEMBER) en `categories/domain`: las operaciones de escritura reciben el rol del actor y lanzan `AdminRequiredException` si no es ADMIN (RF-07.1). Aún no hay sesión; la UI pasará ADMIN | Cumplir "solo ADMIN" sin sesión todavía |
+| D-41 | 19/12/2026 | **Fusionar** mueve las referencias en `receipt_item`, `product_catalog` y `category_rule`, **reparenta** las subcategorías de la origen a la destino y desactiva la origen, todo en una transacción con **un único HLC** por operación. **Protecciones**: `Sem categoria` no se renombra/desactiva/fusiona/borra (`ReservedCategoryException`); no se borra una categoría con compras (`CategoryHasReceiptsException`) ni con subcategorías activas (`CategoryHasChildrenException`): se desactiva (RF-07.2/07.3/07.5) | Confirmado por Ernes |
+| D-42 | 19/12/2026 | `activeLeafCategories()` devuelve las categorías hoja activas **excluyendo la reservada** `Sem categoria` (la IA la recibe aparte en el esquema de RF-04) | Lista que se enviará a Gemini (RF-03.4/RF-04.4) |
 
 ## Convenciones
 
@@ -57,7 +63,7 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 
 | ID | Pregunta | Afecta a |
 | --- | --- | --- |
-| P-01 | Confirmar la ortografía propuesta de las categorías (Aluguel, Internet, Variáveis, Transporte, Supermercado, Limpeza, Cabelo) | T-05 |
+| ~~P-01~~ | **Resuelta 19/12/2026**: Ernes confirmó la ortografía de las categorías de §7 (Aluguel, Internet, Variáveis, Transporte, Supermercado, Limpeza, Cabelo, etc.). Sembradas tal cual en T-05 | T-05 (hecha) |
 | P-02 | Límite diario de pedidos del plan gratuito para el modelo elegido (confirmar en AI Studio) | T-11 |
 | P-03 | ¿Ambos ven todos los gastos del hogar, o cada uno solo los suyos? (la sincronización está diseñada para que ambos vean todo) | T-15, T-12 |
 | P-04 | ¿Se guarda la foto del ticket en el celular como comprobante? (ocupa espacio y habría que sincronizarla) | T-09, T-15 |

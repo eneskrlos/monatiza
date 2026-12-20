@@ -213,7 +213,7 @@ Los nombres de categorías dentro de `category` (por ejemplo "Comida", "Sem cate
 
 ## 7. Categorías iniciales
 
-Ortografía en portugués **pendiente de confirmación** (las marcadas con * fueron corregidas por Claude; ver `doc/memory.md`).
+Ortografía en portugués **confirmada por Ernes** el 19/12/2026 (P-01 resuelta; las marcadas con * fueron corregidas por Claude). Sembradas en T-05 con UUIDs fijos (D-39).
 
 | # | Categoría | Subcategorías |
 | --- | --- | --- |
