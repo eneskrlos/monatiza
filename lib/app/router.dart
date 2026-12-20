@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:monatiza/app/home_placeholder_screen.dart';
+import 'package:monatiza/modules/manual_expenses/manual_expenses.dart';
 
 /// Application router.
 ///
@@ -15,6 +16,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/',
         builder: (context, state) => const HomePlaceholderScreen(),
+      ),
+      GoRoute(
+        path: '/novo-gasto',
+        builder: (context, state) => const NewExpenseScreen(),
       ),
     ],
   );

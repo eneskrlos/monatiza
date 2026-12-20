@@ -31,4 +31,14 @@ void main() {
       expect(BrDate.hasTimeZone('2026-12-11T09:17:46'), isFalse);
     });
   });
+
+  group('BrDate.isoLocalMidnight', () {
+    test('uses the calendar day at local midnight with a zone offset', () {
+      final iso = BrDate.isoLocalMidnight(DateTime(2026, 12, 19, 15, 42));
+      expect(iso, startsWith('2026-12-19T00:00:00.000'));
+      expect(BrDate.hasTimeZone(iso), isTrue);
+      // Round-trips to the same calendar day.
+      expect(BrDate.formatIsoDate(iso), '19/12/2026');
+    });
+  });
 }

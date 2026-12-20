@@ -1075,6 +1075,15 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1090,6 +1099,7 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
     issuedAt,
     paymentMethod,
     totalCents,
+    note,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1200,6 +1210,12 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
     } else if (isInserting) {
       context.missing(_totalCentsMeta);
     }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
     return context;
   }
 
@@ -1261,6 +1277,10 @@ class $ReceiptsTable extends Receipts with TableInfo<$ReceiptsTable, Receipt> {
         DriftSqlType.int,
         data['${effectivePrefix}total_cents'],
       )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
     );
   }
 
@@ -1300,6 +1320,9 @@ class Receipt extends DataClass implements Insertable<Receipt> {
   final String issuedAt;
   final String? paymentMethod;
   final int totalCents;
+
+  /// Free-text note (RF-06, manual expenses). Added in schema v2.
+  final String? note;
   const Receipt({
     required this.id,
     required this.updatedAt,
@@ -1314,6 +1337,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     required this.issuedAt,
     this.paymentMethod,
     required this.totalCents,
+    this.note,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1339,6 +1363,9 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       map['payment_method'] = Variable<String>(paymentMethod);
     }
     map['total_cents'] = Variable<int>(totalCents);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     return map;
   }
 
@@ -1363,6 +1390,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           ? const Value.absent()
           : Value(paymentMethod),
       totalCents: Value(totalCents),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
     );
   }
 
@@ -1385,6 +1413,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       issuedAt: serializer.fromJson<String>(json['issuedAt']),
       paymentMethod: serializer.fromJson<String?>(json['paymentMethod']),
       totalCents: serializer.fromJson<int>(json['totalCents']),
+      note: serializer.fromJson<String?>(json['note']),
     );
   }
   @override
@@ -1404,6 +1433,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       'issuedAt': serializer.toJson<String>(issuedAt),
       'paymentMethod': serializer.toJson<String?>(paymentMethod),
       'totalCents': serializer.toJson<int>(totalCents),
+      'note': serializer.toJson<String?>(note),
     };
   }
 
@@ -1421,6 +1451,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     String? issuedAt,
     Value<String?> paymentMethod = const Value.absent(),
     int? totalCents,
+    Value<String?> note = const Value.absent(),
   }) => Receipt(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1437,6 +1468,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
         ? paymentMethod.value
         : this.paymentMethod,
     totalCents: totalCents ?? this.totalCents,
+    note: note.present ? note.value : this.note,
   );
   Receipt copyWithCompanion(ReceiptsCompanion data) {
     return Receipt(
@@ -1459,6 +1491,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
       totalCents: data.totalCents.present
           ? data.totalCents.value
           : this.totalCents,
+      note: data.note.present ? data.note.value : this.note,
     );
   }
 
@@ -1477,7 +1510,8 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           ..write('accessKey: $accessKey, ')
           ..write('issuedAt: $issuedAt, ')
           ..write('paymentMethod: $paymentMethod, ')
-          ..write('totalCents: $totalCents')
+          ..write('totalCents: $totalCents, ')
+          ..write('note: $note')
           ..write(')'))
         .toString();
   }
@@ -1497,6 +1531,7 @@ class Receipt extends DataClass implements Insertable<Receipt> {
     issuedAt,
     paymentMethod,
     totalCents,
+    note,
   );
   @override
   bool operator ==(Object other) =>
@@ -1514,7 +1549,8 @@ class Receipt extends DataClass implements Insertable<Receipt> {
           other.accessKey == this.accessKey &&
           other.issuedAt == this.issuedAt &&
           other.paymentMethod == this.paymentMethod &&
-          other.totalCents == this.totalCents);
+          other.totalCents == this.totalCents &&
+          other.note == this.note);
 }
 
 class ReceiptsCompanion extends UpdateCompanion<Receipt> {
@@ -1531,6 +1567,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
   final Value<String> issuedAt;
   final Value<String?> paymentMethod;
   final Value<int> totalCents;
+  final Value<String?> note;
   final Value<int> rowid;
   const ReceiptsCompanion({
     this.id = const Value.absent(),
@@ -1546,6 +1583,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     this.issuedAt = const Value.absent(),
     this.paymentMethod = const Value.absent(),
     this.totalCents = const Value.absent(),
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReceiptsCompanion.insert({
@@ -1562,6 +1600,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     required String issuedAt,
     this.paymentMethod = const Value.absent(),
     required int totalCents,
+    this.note = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -1585,6 +1624,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     Expression<String>? issuedAt,
     Expression<String>? paymentMethod,
     Expression<int>? totalCents,
+    Expression<String>? note,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1601,6 +1641,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
       if (issuedAt != null) 'issued_at': issuedAt,
       if (paymentMethod != null) 'payment_method': paymentMethod,
       if (totalCents != null) 'total_cents': totalCents,
+      if (note != null) 'note': note,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1619,6 +1660,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     Value<String>? issuedAt,
     Value<String?>? paymentMethod,
     Value<int>? totalCents,
+    Value<String?>? note,
     Value<int>? rowid,
   }) {
     return ReceiptsCompanion(
@@ -1635,6 +1677,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
       issuedAt: issuedAt ?? this.issuedAt,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       totalCents: totalCents ?? this.totalCents,
+      note: note ?? this.note,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1681,6 +1724,9 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
     if (totalCents.present) {
       map['total_cents'] = Variable<int>(totalCents.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1703,6 +1749,7 @@ class ReceiptsCompanion extends UpdateCompanion<Receipt> {
           ..write('issuedAt: $issuedAt, ')
           ..write('paymentMethod: $paymentMethod, ')
           ..write('totalCents: $totalCents, ')
+          ..write('note: $note, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4844,6 +4891,7 @@ typedef $$ReceiptsTableCreateCompanionBuilder = ReceiptsCompanion Function({
   required String issuedAt,
   Value<String?> paymentMethod,
   required int totalCents,
+  Value<String?> note,
   Value<int> rowid,
 });
 typedef $$ReceiptsTableUpdateCompanionBuilder = ReceiptsCompanion Function({
@@ -4860,6 +4908,7 @@ typedef $$ReceiptsTableUpdateCompanionBuilder = ReceiptsCompanion Function({
   Value<String> issuedAt,
   Value<String?> paymentMethod,
   Value<int> totalCents,
+  Value<String?> note,
   Value<int> rowid,
 });
 
@@ -4934,6 +4983,11 @@ class $$ReceiptsTableFilterComposer
 
   ColumnFilters<int> get totalCents => $composableBuilder(
     column: $table.totalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5011,6 +5065,11 @@ class $$ReceiptsTableOrderingComposer
     column: $table.totalCents,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ReceiptsTableAnnotationComposer
@@ -5066,6 +5125,9 @@ class $$ReceiptsTableAnnotationComposer
     column: $table.totalCents,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 }
 
 class $$ReceiptsTableTableManager
@@ -5109,6 +5171,7 @@ class $$ReceiptsTableTableManager
                 Value<String> issuedAt = const Value.absent(),
                 Value<String?> paymentMethod = const Value.absent(),
                 Value<int> totalCents = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReceiptsCompanion(
                 id: id,
@@ -5124,6 +5187,7 @@ class $$ReceiptsTableTableManager
                 issuedAt: issuedAt,
                 paymentMethod: paymentMethod,
                 totalCents: totalCents,
+                note: note,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5141,6 +5205,7 @@ class $$ReceiptsTableTableManager
                 required String issuedAt,
                 Value<String?> paymentMethod = const Value.absent(),
                 required int totalCents,
+                Value<String?> note = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReceiptsCompanion.insert(
                 id: id,
@@ -5156,6 +5221,7 @@ class $$ReceiptsTableTableManager
                 issuedAt: issuedAt,
                 paymentMethod: paymentMethod,
                 totalCents: totalCents,
+                note: note,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

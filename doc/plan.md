@@ -161,7 +161,7 @@ Todas las tablas de datos llevan además: `id` (UUID), `updated_at` (HLC), `upda
 | --- | --- |
 | `user` | id, name, role (`ADMIN` / `MEMBER`), device_id |
 | `category` | id, name, parent_id, active |
-| `receipt` | id, user_id, source (`QR` / `PHOTO` / `MANUAL`), extraction_source (`SEFAZ` / `AI` / `APP_OCR` / `MANUAL`), merchant, cnpj, access_key (única), issued_at, payment_method, total_cents |
+| `receipt` | id, user_id, source (`QR` / `PHOTO` / `MANUAL`), extraction_source (`SEFAZ` / `AI` / `APP_OCR` / `MANUAL`), merchant, cnpj, access_key (única), issued_at, payment_method, total_cents, note (opcional; añadida en el esquema v2 para la nota del gasto manual, RF-06) |
 | `receipt_item` | id, receipt_id, code, description, quantity, unit, unit_price_cents, total_price_cents, category_id, ai_suggested_category, category_source (`AI` / `APP` / `USER`) |
 | `product_catalog` | id, cnpj, code, category_id |
 | `category_rule` | id, keyword, category_id |

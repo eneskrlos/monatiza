@@ -27,5 +27,16 @@ class AppDatabase extends _$AppDatabase {
       : super(openEncryptedDatabase(loadKey));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          // v1 -> v2: add receipt.note for manual-expense notes (RF-06, D-43).
+          if (from < 2) {
+            await m.addColumn(receipts, receipts.note);
+          }
+        },
+      );
 }
