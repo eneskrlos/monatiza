@@ -11,6 +11,7 @@ import 'package:monatiza/modules/ai/ai.dart'
         AiUsage;
 import 'package:monatiza/modules/categories/categories.dart'
     show Category, reservedCategoryId;
+import 'package:monatiza/modules/receipts/data/category_rule_lookup.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
@@ -64,6 +65,17 @@ void main() {
             ),
           );
 
+  Future<void> seedRule(String keyword, String categoryId) =>
+      db.into(db.categoryRules).insert(
+            appdb.CategoryRulesCompanion.insert(
+              id: 'rule-$keyword',
+              updatedAt: '1',
+              updatedBy: 'dev',
+              keyword: keyword,
+              categoryId: categoryId,
+            ),
+          );
+
   ReceiptItemDraft draftItem(String description, {String? code}) =>
       ReceiptItemDraft(
         code: code,
@@ -85,12 +97,14 @@ void main() {
     await seedCatalog('CNPJ1', '111', 'cat-limpeza');
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
       categorizer: _FakeCategorizer('Comida'),
     );
 
     final rows = await preparer.prepare(
       draft: draft([draftItem('OMO', code: '111')], cnpj: 'CNPJ1'),
       leafCategories: leaves,
+      useAi: true,
     );
 
     expect(rows.single.categoryId, 'cat-limpeza');
@@ -100,12 +114,14 @@ void main() {
   test('(b-photo) maps an attached AI suggestion (source AI)', () async {
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
       categorizer: _FakeCategorizer('Comida'),
     );
 
     final rows = await preparer.prepare(
       draft: draft([draftItem('Arroz')]),
       leafCategories: leaves,
+      useAi: true,
       aiSuggestions: const [AiCategorySuggestion(index: 0, category: 'Comida')],
     );
 
@@ -120,6 +136,7 @@ void main() {
     final fake = _FakeCategorizer('Comida');
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
       categorizer: fake,
     );
 
@@ -129,6 +146,7 @@ void main() {
         cnpj: 'CNPJ1',
       ),
       leafCategories: leaves,
+      useAi: true,
     );
 
     // Only the second line (not in catalog) went to the AI.
@@ -144,12 +162,14 @@ void main() {
       () async {
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
       categorizer: _FakeCategorizer('Comida'),
     );
 
     final rows = await preparer.prepare(
       draft: draft([draftItem('Ração')]),
       leafCategories: leaves,
+      useAi: true,
       aiSuggestions: const [
         AiCategorySuggestion(
           index: 0,
@@ -166,14 +186,70 @@ void main() {
   test('AI failure leaves QR lines uncategorized without throwing', () async {
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
       categorizer: _ThrowingCategorizer(),
     );
 
     final rows = await preparer.prepare(
       draft: draft([draftItem('Arroz', code: '222')], cnpj: 'CNPJ1'),
       leafCategories: leaves,
+      useAi: true,
     );
 
     expect(rows.single.categoryId, reservedCategoryId);
+  });
+
+  test('(no-AI) category_rule matches by keyword (source APP)', () async {
+    await seedRule('arroz', 'cat-comida');
+    final preparer = ReceiptPreparer(
+      catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
+      categorizer: _ThrowingCategorizer(),
+    );
+
+    final rows = await preparer.prepare(
+      draft: draft([draftItem('ARROZ TIO JOAO', code: '222')], cnpj: 'CNPJ1'),
+      leafCategories: leaves,
+      useAi: false,
+    );
+
+    expect(rows.single.categoryId, 'cat-comida');
+    expect(rows.single.categorySource, CategorySource.app);
+  });
+
+  test('(no-AI) unmatched line stays uncategorized, never calls AI', () async {
+    await seedRule('sabao', 'cat-limpeza');
+    final preparer = ReceiptPreparer(
+      catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
+      categorizer: _ThrowingCategorizer(),
+    );
+
+    final rows = await preparer.prepare(
+      draft: draft([draftItem('ARROZ TIO JOAO', code: '222')], cnpj: 'CNPJ1'),
+      leafCategories: leaves,
+      useAi: false,
+    );
+
+    expect(rows.single.categoryId, reservedCategoryId);
+  });
+
+  test('(no-AI) product_catalog still wins over category_rule', () async {
+    await seedCatalog('CNPJ1', '111', 'cat-limpeza');
+    await seedRule('omo', 'cat-comida');
+    final preparer = ReceiptPreparer(
+      catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
+      categorizer: _ThrowingCategorizer(),
+    );
+
+    final rows = await preparer.prepare(
+      draft: draft([draftItem('OMO', code: '111')], cnpj: 'CNPJ1'),
+      leafCategories: leaves,
+      useAi: false,
+    );
+
+    expect(rows.single.categoryId, 'cat-limpeza');
+    expect(rows.single.categorySource, CategorySource.app);
   });
 }

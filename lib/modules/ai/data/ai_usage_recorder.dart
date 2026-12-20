@@ -2,6 +2,7 @@ import 'package:monatiza/core/database/app_database.dart'
     show AppDatabase, AiUsagesCompanion;
 import 'package:monatiza/core/sync/hlc_clock.dart';
 import 'package:monatiza/core/sync/uuid.dart';
+import 'package:monatiza/core/time/pacific_day.dart';
 import 'package:monatiza/modules/ai/domain/ai_categorizer.dart';
 
 /// Records each AI call in `ai_usage` (RF-05.2, D-26): date, device, input and
@@ -20,12 +21,10 @@ class AiUsageRecorder {
   final HlcClock _hlcClock;
   final String _device;
 
-  /// Inserts a usage row for [usage]. [at] defaults to now (used in tests).
+  /// Inserts a usage row for [usage]. [at] defaults to now (used in tests). The
+  /// stored date is the Pacific day (D-59/D-60), to match the quota reset.
   Future<void> record(AiUsage usage, {DateTime? at}) async {
-    final now = at ?? DateTime.now();
-    final date = '${now.year.toString().padLeft(4, '0')}-'
-        '${now.month.toString().padLeft(2, '0')}-'
-        '${now.day.toString().padLeft(2, '0')}';
+    final date = pacificDay(at ?? DateTime.now());
     await _db.into(_db.aiUsages).insert(
           AiUsagesCompanion.insert(
             id: generateUuid(),

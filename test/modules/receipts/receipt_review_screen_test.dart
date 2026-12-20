@@ -14,6 +14,7 @@ import 'package:monatiza/modules/ai/ai.dart'
         AiCategorizer,
         AiCategorySuggestion;
 import 'package:monatiza/modules/categories/categories.dart';
+import 'package:monatiza/modules/receipts/data/category_rule_lookup.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
@@ -82,6 +83,7 @@ Widget _harness(
       receiptPreparerProvider.overrideWithValue(
         ReceiptPreparer(
           catalog: ProductCatalogLookup(db),
+          categoryRules: CategoryRuleLookup(db),
           categorizer: _UnusedCategorizer(),
         ),
       ),
@@ -120,6 +122,7 @@ void main() {
         source: 'PHOTO',
         extractionSource: 'AI',
         suggestions: suggestions,
+        useAi: true,
       );
 
   testWidgets('renders the lines read from the receipt', (tester) async {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/modules/ai/ai.dart' show aiAvailabilityProvider;
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_review_screen.dart';
@@ -45,6 +46,9 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
 
     try {
       final draft = await ref.read(receiptQrReaderProvider).read(raw);
+      // QR is always read from SEFAZ; AI only proposes categories for the
+      // review, so its availability just gates the text categorizer (T-11).
+      final availability = await ref.read(aiAvailabilityProvider.future);
       if (!mounted) return;
       context.pushReplacement(
         '/revisar-ticket',
@@ -52,6 +56,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
           draft: draft,
           source: 'QR',
           extractionSource: 'SEFAZ',
+          useAi: availability.isEnabled,
         ),
       );
     } on ReceiptReadException catch (error, stack) {

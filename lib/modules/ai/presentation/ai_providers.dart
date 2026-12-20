@@ -2,11 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/core/sync/sync_providers.dart';
+import 'package:monatiza/modules/ai/data/ai_gate.dart';
+import 'package:monatiza/modules/ai/data/ai_usage_counter.dart';
 import 'package:monatiza/modules/ai/data/ai_usage_recorder.dart';
 import 'package:monatiza/modules/ai/data/firebase_ai_categorizer.dart';
 import 'package:monatiza/modules/ai/data/firebase_ai_receipt_reader.dart';
+import 'package:monatiza/modules/ai/data/secure_ai_manual_switch.dart';
 import 'package:monatiza/modules/ai/domain/ai_categorizer.dart';
 import 'package:monatiza/modules/ai/domain/ai_exceptions.dart';
+import 'package:monatiza/modules/ai/domain/ai_manual_switch.dart';
+import 'package:monatiza/modules/ai/domain/ai_quota.dart';
 import 'package:monatiza/modules/ai/domain/ai_receipt_reader.dart';
 
 /// Whether Firebase/Gemini is configured on this run. Overridden at startup
@@ -29,6 +34,30 @@ final aiReceiptReaderProvider = Provider<AiReceiptReader>((ref) {
     return const UnconfiguredAiReceiptReader();
   }
   return FirebaseAiReceiptReader();
+});
+
+/// Counts today's AI requests from `ai_usage` (RF-05.1).
+final aiUsageCounterProvider = Provider<AiUsageCounter>((ref) {
+  return AiUsageCounter(ref.watch(appDatabaseProvider));
+});
+
+/// The manual no-AI switch, persisted in secure storage (RF-05.5).
+final aiManualSwitchProvider = Provider<AiManualSwitch>((ref) {
+  return SecureAiManualSwitch();
+});
+
+/// Decides whether to use the AI right now (RF-05.3/05.4/05.5).
+final aiGateProvider = Provider<AiGate>((ref) {
+  return AiGate(
+    counter: ref.watch(aiUsageCounterProvider),
+    manualSwitch: ref.watch(aiManualSwitchProvider),
+  );
+});
+
+/// Current AI availability + quota snapshot, for the indicator and the readers.
+/// Invalidate it after toggling the manual switch or recording a usage row.
+final aiAvailabilityProvider = FutureProvider<AiAvailability>((ref) {
+  return ref.watch(aiGateProvider).evaluate();
 });
 
 /// Records AI calls in `ai_usage` (RF-05.2).

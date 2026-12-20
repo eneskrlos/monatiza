@@ -154,4 +154,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get dialogOk => 'OK';
+
+  @override
+  String aiQuotaLabel(int used, int limit) {
+    return 'IA hoje: $used de $limit pedidos';
+  }
+
+  @override
+  String get aiModeSwitchLabel => 'Modo sem IA';
+
+  @override
+  String get aiStatusManual => 'Modo sem IA ativado';
+
+  @override
+  String get aiStatusExhausted => 'Cota diária de IA esgotada';
+
+  @override
+  String get aiStatusOffline => 'Sem conexão com a internet';
 }
