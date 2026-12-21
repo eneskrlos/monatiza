@@ -1,0 +1,139 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monatiza/core/sync/device_identity.dart';
+import 'package:monatiza/modules/sync/data/sync_client.dart';
+import 'package:monatiza/modules/sync/data/sync_server.dart';
+import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
+import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
+import 'package:monatiza/modules/sync/domain/sync_peer_store.dart';
+import 'package:monatiza/modules/sync/domain/sync_session.dart';
+
+// These tests use REAL loopback sockets, so they must NOT initialize the
+// Flutter test binding (which stubs HttpClient to return 400). Device ids are
+// supplied by a fixed identity, avoiding secure storage entirely.
+
+class _FixedIdentity extends DeviceIdentity {
+  _FixedIdentity(this._id);
+  final String _id;
+  @override
+  Future<String> getOrCreate() async => _id;
+}
+
+class _FakeSecrets implements PairingSecretStore {
+  _FakeSecrets(this.secret);
+  Uint8List? secret;
+  @override
+  Future<void> save(Uint8List value) async => secret = value;
+  @override
+  Future<Uint8List?> read() async => secret;
+  @override
+  Future<bool> hasSecret() async => secret != null;
+  @override
+  Future<void> clear() async => secret = null;
+}
+
+class _FakePeers implements SyncPeerStore {
+  final List<String> ids = [];
+  @override
+  Future<void> recordPeer(String deviceId) async {
+    if (!ids.contains(deviceId)) ids.add(deviceId);
+  }
+
+  @override
+  Future<List<String>> peerIds() async => ids;
+}
+
+Uint8List _secretOf(int seed) =>
+    Uint8List.fromList(List<int>.generate(32, (i) => (i + seed) % 256));
+
+void main() {
+  test('paired phones complete the handshake and record each other', () async {
+    final secret = _secretOf(0);
+    final serverPeers = _FakePeers();
+    final server = SyncServer(
+      secretStore: _FakeSecrets(secret),
+      deviceIdentity: _FixedIdentity('server-id'),
+      peerStore: serverPeers,
+    );
+    final port = await server.start();
+    addTearDown(server.stop);
+
+    final clientPeers = _FakePeers();
+    final client = SyncClient(
+      secretStore: _FakeSecrets(secret),
+      deviceIdentity: _FixedIdentity('client-id'),
+      peerStore: clientPeers,
+    );
+
+    final session = await client.connect(
+      DiscoveredPeer(deviceId: 'server-id', host: '127.0.0.1', port: port),
+    );
+
+    expect(session.peerDeviceId, 'server-id'); // client learned the server
+    expect(clientPeers.ids, ['server-id']);
+    expect(serverPeers.ids, ['client-id']); // server learned the client
+  });
+
+  test('a peer without the shared secret is rejected', () async {
+    final server = SyncServer(
+      secretStore: _FakeSecrets(_secretOf(0)),
+      deviceIdentity: _FixedIdentity('server-id'),
+      peerStore: _FakePeers(),
+    );
+    final port = await server.start();
+    addTearDown(server.stop);
+
+    final client = SyncClient(
+      secretStore: _FakeSecrets(_secretOf(9)), // different secret
+      deviceIdentity: _FixedIdentity('client-id'),
+      peerStore: _FakePeers(),
+    );
+
+    await expectLater(
+      client.connect(
+        DiscoveredPeer(deviceId: 'server-id', host: '127.0.0.1', port: port),
+      ),
+      throwsA(isA<SyncAuthException>()),
+    );
+  });
+
+  test('an unpaired server (no secret) rejects the handshake', () async {
+    final server = SyncServer(
+      secretStore: _FakeSecrets(null),
+      deviceIdentity: _FixedIdentity('server-id'),
+      peerStore: _FakePeers(),
+    );
+    final port = await server.start();
+    addTearDown(server.stop);
+
+    final client = SyncClient(
+      secretStore: _FakeSecrets(_secretOf(0)),
+      deviceIdentity: _FixedIdentity('client-id'),
+      peerStore: _FakePeers(),
+    );
+
+    await expectLater(
+      client.connect(
+        DiscoveredPeer(deviceId: 'server-id', host: '127.0.0.1', port: port),
+      ),
+      throwsA(isA<SyncAuthException>()),
+    );
+  });
+
+  test('an unreachable peer surfaces SyncUnavailableException', () async {
+    final client = SyncClient(
+      secretStore: _FakeSecrets(_secretOf(0)),
+      deviceIdentity: _FixedIdentity('client-id'),
+      peerStore: _FakePeers(),
+      timeout: const Duration(milliseconds: 500),
+    );
+
+    await expectLater(
+      client.connect(
+        const DiscoveredPeer(deviceId: 'x', host: '127.0.0.1', port: 1),
+      ),
+      throwsA(isA<SyncUnavailableException>()),
+    );
+  });
+}

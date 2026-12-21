@@ -51,6 +51,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(
+        path: '/sincronizar-teste',
+        builder: (context, state) => const SyncTestScreen(),
+      ),
     ],
   );
 });

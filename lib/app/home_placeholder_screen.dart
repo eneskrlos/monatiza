@@ -52,6 +52,12 @@ class HomePlaceholderScreen extends ConsumerWidget {
               onPress: () => context.push('/vincular-celular'),
               child: Text(l10n.pairButton),
             ),
+            const SizedBox(height: 12),
+            FButton(
+              variant: FButtonVariant.outline,
+              onPress: () => context.push('/sincronizar-teste'),
+              child: Text(l10n.syncTestButton),
+            ),
             const SizedBox(height: 32),
             SizedBox(
               width: 280,
