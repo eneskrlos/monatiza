@@ -1,0 +1,17 @@
+# Plantilla de firma del APK release (T-18).
+#
+# Copiá este archivo a `android/key.properties` y completá los valores con los
+# de TU keystore. `android/key.properties` está en .gitignore: NUNCA lo subas al
+# repo (contiene las contraseñas). Este .example sí se versiona (no tiene
+# secretos).
+#
+# `storeFile` es la ruta al keystore. Se resuelve relativa a `android/app/`, o
+# podés poner una ruta absoluta (recomendado: guardá el .jks FUERA del repo).
+# El .jks también está en .gitignore por si lo dejás dentro del proyecto.
+#
+# Cómo crear el keystore: ver README.md (sección "Firmar e instalar el APK").
+
+storePassword=TU_CONTRASEÑA_DEL_KEYSTORE
+keyPassword=TU_CONTRASEÑA_DE_LA_CLAVE
+keyAlias=monatiza
+storeFile=/ruta/absoluta/a/monatiza-release.jks

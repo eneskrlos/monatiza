@@ -4,7 +4,7 @@
     <!-- Required by mobile_scanner to scan NFC-e QR codes (RF-01). -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <application
-        android:label="monatiza"
+        android:label="Monatiza"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
