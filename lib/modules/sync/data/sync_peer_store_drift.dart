@@ -27,6 +27,19 @@ class SyncPeerStoreDrift implements SyncPeerStore {
   }
 
   @override
+  Future<List<SyncPeerInfo>> peers() async {
+    final rows = await _db.select(_db.syncPeers).get();
+    return [for (final r in rows) (deviceId: r.deviceId, name: r.name)];
+  }
+
+  @override
+  Future<void> rename(String deviceId, String name) async {
+    await (_db.update(_db.syncPeers)
+          ..where((t) => t.deviceId.equals(deviceId)))
+        .write(SyncPeersCompanion(name: Value(name)));
+  }
+
+  @override
   Future<String?> lastHlcSent(String deviceId) async =>
       (await _row(deviceId))?.lastHlcSent;
 

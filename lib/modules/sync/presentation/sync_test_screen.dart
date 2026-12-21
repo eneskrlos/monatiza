@@ -3,8 +3,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/modules/sync/data/sync_runner.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
-import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 import 'package:monatiza/modules/sync/presentation/pairing_providers.dart';
 
 /// "Sincronizar agora" (RF-10.6): runs one discover → handshake → exchange
@@ -19,20 +19,14 @@ class SyncTestScreen extends ConsumerStatefulWidget {
 
 class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
   bool _running = false;
-  SyncAttempt? _result;
+  SyncRun? _result;
 
   Future<void> _run() async {
     setState(() {
       _running = true;
       _result = null;
     });
-    SyncAttempt result;
-    try {
-      final service = await ref.read(syncSessionServiceProvider.future);
-      result = await service.syncNow();
-    } on Object {
-      result = const SyncFailed(SyncUnavailableException());
-    }
+    final result = await ref.read(syncRunnerProvider).runManual();
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -40,12 +34,17 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
     });
   }
 
-  String _message(AppLocalizations l10n, SyncAttempt result) => switch (result) {
-        SyncConnected(:final pulled, :final pushed) =>
-          l10n.syncDone(pulled, pushed),
-        SyncNoPeerFound() => l10n.syncNotFound,
-        SyncNotPaired() => l10n.syncNotPaired,
-        SyncFailed() => l10n.syncFailed,
+  String _message(AppLocalizations l10n, SyncRun result) => switch (result) {
+        SyncRunDone(:final attempt) => switch (attempt) {
+            SyncConnected(:final pulled, :final pushed) =>
+              l10n.syncDone(pulled, pushed),
+            SyncNoPeerFound() => l10n.syncNotFound,
+            SyncNotPaired() => l10n.syncNotPaired,
+            SyncFailed() => l10n.syncFailed,
+          },
+        SyncRunSkippedBusy() => l10n.syncBusy,
+        SyncRunSkippedNoNetwork() => l10n.syncNotFound,
+        SyncRunFailed() => l10n.syncFailed,
       };
 
   @override

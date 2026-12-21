@@ -33,4 +33,27 @@ void main() {
     expect(second, first);
     expect((await db.select(db.users).get()).length, 1);
   });
+
+  test('currentName seeds the user and returns the placeholder name', () async {
+    final name = await service.currentName();
+
+    expect(name, CurrentUserService.defaultName);
+    expect((await db.select(db.users).get()).length, 1);
+  });
+
+  test('updateName renames this device user and stamps a new HLC', () async {
+    final id = await service.getOrCreateUserId();
+    final before = (await (db.select(db.users)..where((t) => t.id.equals(id)))
+            .getSingle())
+        .updatedAt;
+
+    await service.updateName('Ernes');
+
+    final row =
+        await (db.select(db.users)..where((t) => t.id.equals(id))).getSingle();
+    expect(row.name, 'Ernes');
+    expect(row.updatedBy, 'dev');
+    expect(row.updatedAt.compareTo(before), greaterThan(0));
+    expect(await service.currentName(), 'Ernes');
+  });
 }

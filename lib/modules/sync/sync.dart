@@ -6,8 +6,18 @@
 /// T-15).
 library;
 
+export 'data/sync_runner.dart'
+    show
+        SyncRun,
+        SyncRunDone,
+        SyncRunFailed,
+        SyncRunSkippedBusy,
+        SyncRunSkippedNoNetwork,
+        SyncRunner;
+export 'data/sync_session_service.dart'
+    show SyncAttempt, SyncConnected, SyncFailed, SyncNoPeerFound, SyncNotPaired;
 export 'domain/pairing_secret_store.dart' show PairingSecretStore;
-export 'domain/sync_peer_store.dart' show SyncPeerStore;
+export 'domain/sync_peer_store.dart' show SyncPeerInfo, SyncPeerStore;
 export 'domain/sync_session.dart' show DiscoveredPeer, SecureSession;
 export 'presentation/pair_device_screen.dart' show PairDeviceScreen;
 export 'presentation/pair_scan_screen.dart' show PairScanScreen;
@@ -20,5 +30,7 @@ export 'presentation/pairing_providers.dart'
         syncClientProvider,
         syncDiscoveryProvider,
         syncPeerStoreProvider,
+        syncPeersProvider,
+        syncRunnerProvider,
         syncServerProvider,
         syncSessionServiceProvider;
