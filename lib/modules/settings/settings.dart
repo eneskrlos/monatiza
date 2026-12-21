@@ -8,3 +8,4 @@ export 'domain/backup_exporter.dart' show BackupExporter, BackupFile;
 export 'presentation/backup_providers.dart'
     show backupExporterProvider, backupSharerProvider;
 export 'presentation/backup_screen.dart' show BackupScreen;
+export 'presentation/config_screen.dart' show ConfigScreen;

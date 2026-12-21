@@ -63,6 +63,13 @@ class _FakePeers implements SyncPeerStore {
     final current = received[deviceId];
     if (current == null || current.compareTo(hlc) < 0) received[deviceId] = hlc;
   }
+
+  @override
+  Future<List<SyncPeerInfo>> peers() async =>
+      [for (final id in ids) (deviceId: id, name: id)];
+
+  @override
+  Future<void> rename(String deviceId, String name) async {}
 }
 
 Uint8List _secretOf(int seed) =>

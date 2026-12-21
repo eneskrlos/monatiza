@@ -612,6 +612,198 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Falha ao exportar o backup.'**
   String get backupError;
+
+  /// Generic Cancel button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get commonCancel;
+
+  /// Generic Save button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get commonSave;
+
+  /// Generic OK button.
+  ///
+  /// In pt, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// Shown when a sync is skipped because one is already running.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está sincronizando…'**
+  String get syncBusy;
+
+  /// Home entry that opens Settings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get configButton;
+
+  /// Title of the Settings screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get configTitle;
+
+  /// Section header for this device's name.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este celular'**
+  String get configDeviceSection;
+
+  /// Edit button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get configEdit;
+
+  /// Section header for the AI mode and quota.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo IA'**
+  String get configAiSection;
+
+  /// Section header for linked phones.
+  ///
+  /// In pt, this message translates to:
+  /// **'Celulares vinculados'**
+  String get configDevicesSection;
+
+  /// Shown when no peer is linked yet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum celular vinculado ainda.'**
+  String get configNoPeers;
+
+  /// Rename a linked phone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear'**
+  String get configRename;
+
+  /// Section header for categories, rules and backup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dados'**
+  String get configDataSection;
+
+  /// Title of the rename dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get configNameDialogTitle;
+
+  /// Label of the name text field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get configNameLabel;
+
+  /// Title of the category management screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categorias'**
+  String get categoriesTitle;
+
+  /// Shown when the category list fails to load.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao carregar as categorias.'**
+  String get categoriesLoadError;
+
+  /// Create-category button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar categoria'**
+  String get categoriesCreate;
+
+  /// Category name field label.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get categoriesName;
+
+  /// Option for a top-level category (no parent).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem categoria-mãe'**
+  String get categoriesNoParent;
+
+  /// Rename a category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear'**
+  String get categoriesRename;
+
+  /// Deactivate a category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativar'**
+  String get categoriesDeactivate;
+
+  /// Merge a category into another.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundir'**
+  String get categoriesMerge;
+
+  /// Title of the merge dialog, naming the source category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundir \"{name}\" em…'**
+  String categoriesMergeInto(String name);
+
+  /// Save button in the rename dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get categoriesSave;
+
+  /// Title of the keyword-rules screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Regras'**
+  String get rulesTitle;
+
+  /// Shown when the rules fail to load.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao carregar as regras.'**
+  String get rulesLoadError;
+
+  /// Explains what keyword rules do.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando não há IA, estas palavras-chave sugerem a categoria.'**
+  String get rulesExplain;
+
+  /// Create-rule button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar regra'**
+  String get rulesCreate;
+
+  /// Shown when there are no rules.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma regra ainda.'**
+  String get rulesEmpty;
+
+  /// Delete a rule.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir'**
+  String get rulesDelete;
+
+  /// Keyword field label.
+  ///
+  /// In pt, this message translates to:
+  /// **'Palavra-chave'**
+  String get rulesKeyword;
 }
 
 class _AppLocalizationsDelegate

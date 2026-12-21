@@ -299,4 +299,103 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupError => 'Falha ao exportar o backup.';
+
+  @override
+  String get commonCancel => 'Cancelar';
+
+  @override
+  String get commonSave => 'Salvar';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get syncBusy => 'Já está sincronizando…';
+
+  @override
+  String get configButton => 'Configurações';
+
+  @override
+  String get configTitle => 'Configurações';
+
+  @override
+  String get configDeviceSection => 'Este celular';
+
+  @override
+  String get configEdit => 'Editar';
+
+  @override
+  String get configAiSection => 'Modo IA';
+
+  @override
+  String get configDevicesSection => 'Celulares vinculados';
+
+  @override
+  String get configNoPeers => 'Nenhum celular vinculado ainda.';
+
+  @override
+  String get configRename => 'Renomear';
+
+  @override
+  String get configDataSection => 'Dados';
+
+  @override
+  String get configNameDialogTitle => 'Nome';
+
+  @override
+  String get configNameLabel => 'Nome';
+
+  @override
+  String get categoriesTitle => 'Categorias';
+
+  @override
+  String get categoriesLoadError => 'Falha ao carregar as categorias.';
+
+  @override
+  String get categoriesCreate => 'Criar categoria';
+
+  @override
+  String get categoriesName => 'Nome';
+
+  @override
+  String get categoriesNoParent => 'Sem categoria-mãe';
+
+  @override
+  String get categoriesRename => 'Renomear';
+
+  @override
+  String get categoriesDeactivate => 'Desativar';
+
+  @override
+  String get categoriesMerge => 'Fundir';
+
+  @override
+  String categoriesMergeInto(String name) {
+    return 'Fundir \"$name\" em…';
+  }
+
+  @override
+  String get categoriesSave => 'Salvar';
+
+  @override
+  String get rulesTitle => 'Regras';
+
+  @override
+  String get rulesLoadError => 'Falha ao carregar as regras.';
+
+  @override
+  String get rulesExplain =>
+      'Quando não há IA, estas palavras-chave sugerem a categoria.';
+
+  @override
+  String get rulesCreate => 'Criar regra';
+
+  @override
+  String get rulesEmpty => 'Nenhuma regra ainda.';
+
+  @override
+  String get rulesDelete => 'Excluir';
+
+  @override
+  String get rulesKeyword => 'Palavra-chave';
 }

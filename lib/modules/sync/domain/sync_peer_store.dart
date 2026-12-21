@@ -1,3 +1,6 @@
+/// A known peer: its device id and the (editable, local) display name.
+typedef SyncPeerInfo = ({String deviceId, String name});
+
 /// Local bookkeeping of the paired peer(s) in `sync_peer` (RF-10, D-63). This
 /// is device-local, not synced, so it carries no HLC columns.
 abstract interface class SyncPeerStore {
@@ -9,6 +12,13 @@ abstract interface class SyncPeerStore {
 
   /// The device ids of the known peers.
   Future<List<String>> peerIds();
+
+  /// The known peers with their (local, editable) display names (T-17).
+  Future<List<SyncPeerInfo>> peers();
+
+  /// Sets the local display name of the peer [deviceId] (T-17, D-63/D-64). The
+  /// name is device-local and not synced.
+  Future<void> rename(String deviceId, String name);
 
   /// The greatest `updated_at` (HLC) this phone has already delivered to [deviceId].
   /// Rows newer than this are what we push next (RF-10.4). Null before the first

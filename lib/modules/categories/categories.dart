@@ -14,10 +14,17 @@ export 'domain/category_exceptions.dart'
         CategoryNotFoundException,
         InvalidCategoryOperationException;
 export 'domain/category_repository.dart' show CategoryRepository;
+export 'domain/category_rule_repository.dart'
+    show CategoryRuleRepository, CategoryRuleView;
 export 'domain/initial_categories.dart' show reservedCategoryId;
 export 'domain/user_role.dart' show UserRole;
+export 'presentation/category_management_screen.dart'
+    show CategoryManagementScreen;
+export 'presentation/category_rules_screen.dart' show CategoryRulesScreen;
 export 'presentation/category_providers.dart'
     show
         categoryRepositoryProvider,
+        categoryRuleRepositoryProvider,
+        categoryRulesProvider,
         activeCategoriesProvider,
         activeLeafCategoriesProvider;

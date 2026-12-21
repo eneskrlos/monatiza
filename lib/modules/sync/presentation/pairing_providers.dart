@@ -8,6 +8,7 @@ import 'package:monatiza/modules/sync/data/secure_pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
 import 'package:monatiza/modules/sync/data/sync_exchange.dart';
 import 'package:monatiza/modules/sync/data/sync_peer_store_drift.dart';
+import 'package:monatiza/modules/sync/data/sync_runner.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
@@ -91,4 +92,18 @@ final syncSessionServiceProvider =
     secretStore: ref.watch(pairingSecretStoreProvider),
     deviceIdentity: ref.watch(deviceIdentityProvider),
   );
+});
+
+/// Guards sync attempts so a manual run and the automatic on-open run never
+/// overlap (RF-10.6, T-17). Kept alive (not auto-dispose) so its in-progress
+/// flag is shared across the whole app.
+final syncRunnerProvider = Provider<SyncRunner>((ref) {
+  return SyncRunner(
+    service: () => ref.read(syncSessionServiceProvider.future),
+  );
+});
+
+/// The known peers with their editable local names (T-17).
+final syncPeersProvider = FutureProvider<List<SyncPeerInfo>>((ref) {
+  return ref.watch(syncPeerStoreProvider).peers();
 });

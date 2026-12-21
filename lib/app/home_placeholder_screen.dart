@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/modules/ai/ai.dart'
-    show AiAvailability, AiMode, aiAvailabilityProvider, aiManualSwitchProvider;
+    show AiAvailability, AiMode, aiAvailabilityProvider;
 
 /// Temporary home screen.
 ///
 /// Shows the application name, the manual-expense and receipt-reading buttons,
-/// and the AI daily-quota indicator with the manual no-AI switch (RF-05, T-11).
+/// and the AI daily-quota indicator (RF-05). The manual no-AI switch now lives
+/// in the configuration screen (T-17).
 class HomePlaceholderScreen extends ConsumerWidget {
   const HomePlaceholderScreen({super.key});
 
@@ -49,26 +50,14 @@ class HomePlaceholderScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             FButton(
               variant: FButtonVariant.outline,
-              onPress: () => context.push('/vincular-celular'),
-              child: Text(l10n.pairButton),
-            ),
-            const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: () => context.push('/sincronizar-teste'),
-              child: Text(l10n.syncButton),
-            ),
-            const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: () => context.push('/exportar-backup'),
-              child: Text(l10n.backupButton),
+              onPress: () => context.push('/configuracao'),
+              child: Text(l10n.configButton),
             ),
             const SizedBox(height: 32),
             SizedBox(
               width: 280,
               child: availability.maybeWhen(
-                data: (a) => _quotaPanel(context, ref, l10n, a),
+                data: (a) => _quotaPanel(l10n, a),
                 orElse: () => const SizedBox.shrink(),
               ),
             ),
@@ -78,12 +67,7 @@ class HomePlaceholderScreen extends ConsumerWidget {
     );
   }
 
-  Widget _quotaPanel(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-    AiAvailability a,
-  ) {
+  Widget _quotaPanel(AppLocalizations l10n, AiAvailability a) {
     final quota = a.quota;
     final color = quota.exhausted
         ? const Color(0xFFD32F2F)
@@ -110,15 +94,6 @@ class HomePlaceholderScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(status, style: TextStyle(color: color, fontSize: 12)),
           ),
-        const SizedBox(height: 8),
-        FSwitch(
-          label: Text(l10n.aiModeSwitchLabel),
-          value: a.mode == AiMode.manualOff,
-          onChange: (v) async {
-            await ref.read(aiManualSwitchProvider).setNoAiForced(v);
-            ref.invalidate(aiAvailabilityProvider);
-          },
-        ),
       ],
     );
   }

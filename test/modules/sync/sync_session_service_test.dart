@@ -38,6 +38,10 @@ class _FakePeers implements SyncPeerStore {
   Future<void> advanceSent(String deviceId, String hlc) async {}
   @override
   Future<void> advanceReceived(String deviceId, String hlc) async {}
+  @override
+  Future<List<SyncPeerInfo>> peers() async => const [];
+  @override
+  Future<void> rename(String deviceId, String name) async {}
 }
 
 /// Advertises as a no-op and never reports a peer.

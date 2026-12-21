@@ -42,4 +42,25 @@ void main() {
     await store.recordPeer('peer-1');
     expect((await db.select(db.syncPeers).get()).length, 1);
   });
+
+  test('peers lists every known device with its name', () async {
+    await store.recordPeer('peer-1');
+    await store.recordPeer('peer-2');
+
+    final peers = await store.peers();
+    expect(peers.map((p) => p.deviceId).toSet(), {'peer-1', 'peer-2'});
+    expect(peers.every((p) => p.name == p.deviceId), isTrue);
+  });
+
+  test('rename changes the stored name without touching others', () async {
+    await store.recordPeer('peer-1');
+
+    await store.rename('peer-1', 'Celular da Ana');
+
+    final peers = await store.peers();
+    expect(peers.single.name, 'Celular da Ana');
+    // The name set here survives a later recordPeer (T-17, D-63).
+    await store.recordPeer('peer-1');
+    expect((await store.peers()).single.name, 'Celular da Ana');
+  });
 }
