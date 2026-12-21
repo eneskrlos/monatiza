@@ -277,4 +277,6 @@ Cada tarea sigue el flujo de `CLAUDE.md`. Orden recomendado; no empezar una tare
 
 Presupuestos y alertas de gasto, metas de ahorro, ingresos, búsqueda en lenguaje natural, importar extractos bancarios, gasto recurrente mensual, PIN propio de la app, sincronización en segundo plano.
 
+**Tarea futura — Respaldo portable con contraseña + restauración.** T-16 solo exporta la base cifrada tal cual, que únicamente se abre con la clave de este celular (no derivada de contraseña), así que **no es restaurable si se pierde el aparato** (D-66). Como mejora futura: re-cifrar el backup con una contraseña elegida por el usuario (portable) y añadir la importación/restauración desde un archivo. No agrega tareas al MVP.
+
 Servidor propio (Spring Boot + PostgreSQL): fuera del MVP, como pendiente futuro y solo si se decidiera usar un servidor externo (D-25). Para facilitar esa posible migración, el acceso a datos siempre pasa por interfaces de repositorio en `domain/`, con la implementación concreta en `data/`. No agrega tareas al MVP.

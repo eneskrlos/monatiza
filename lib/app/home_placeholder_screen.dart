@@ -58,6 +58,12 @@ class HomePlaceholderScreen extends ConsumerWidget {
               onPress: () => context.push('/sincronizar-teste'),
               child: Text(l10n.syncButton),
             ),
+            const SizedBox(height: 12),
+            FButton(
+              variant: FButtonVariant.outline,
+              onPress: () => context.push('/exportar-backup'),
+              child: Text(l10n.backupButton),
+            ),
             const SizedBox(height: 32),
             SizedBox(
               width: 280,

@@ -576,6 +576,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Falha ao sincronizar com o outro celular.'**
   String get syncFailed;
+
+  /// Home button and action that exports the encrypted backup (RF-11).
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar backup'**
+  String get backupButton;
+
+  /// Title of the backup export screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup'**
+  String get backupTitle;
+
+  /// Explains what the backup export does.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.'**
+  String get backupExplain;
+
+  /// Warns that the backup is encrypted with this device's key and cannot be restored elsewhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.'**
+  String get backupKeyWarning;
+
+  /// Shown when the backup file was created and shared.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup exportado.'**
+  String get backupDone;
+
+  /// Shown when the backup export failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao exportar o backup.'**
+  String get backupError;
 }
 
 class _AppLocalizationsDelegate
