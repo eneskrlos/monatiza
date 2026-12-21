@@ -54,3 +54,10 @@ google-services.json
 firebase_options.dart
 **/firebase_options.dart
 # Tokens de depuración de App Check (D-21): jamás al repo ni a logs.
+
+# Firma del APK release (T-18): keystore y contraseñas nunca al repo.
+# key.properties.example SÍ se versiona (es una plantilla sin secretos).
+/android/key.properties
+**/key.properties
+*.jks
+*.keystore
