@@ -5,6 +5,7 @@ import 'package:monatiza/app/home_placeholder_screen.dart';
 import 'package:monatiza/modules/manual_expenses/manual_expenses.dart';
 import 'package:monatiza/modules/receipts/receipts.dart';
 import 'package:monatiza/modules/reports/reports.dart';
+import 'package:monatiza/modules/sync/sync.dart';
 
 /// Application router.
 ///
@@ -39,6 +40,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/relatorios',
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: '/vincular-celular',
+        builder: (context, state) => const PairDeviceScreen(),
+        routes: [
+          GoRoute(
+            path: 'escanear',
+            builder: (context, state) => const PairScanScreen(),
+          ),
+        ],
       ),
     ],
   );

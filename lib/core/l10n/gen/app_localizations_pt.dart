@@ -225,4 +225,34 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get pairButton => 'Vincular celular';
+
+  @override
+  String get pairTitle => 'Vincular celular';
+
+  @override
+  String get pairInstructions =>
+      'Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.';
+
+  @override
+  String get pairAlreadyPaired =>
+      'Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.';
+
+  @override
+  String get pairScanButton => 'Escanear código';
+
+  @override
+  String get pairScanTitle => 'Escanear código';
+
+  @override
+  String get pairSuccess => 'Celulares vinculados.';
+
+  @override
+  String get pairError =>
+      'Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.';
+
+  @override
+  String get pairTryAgain => 'Tentar de novo';
 }

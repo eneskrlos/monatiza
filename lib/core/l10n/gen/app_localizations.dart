@@ -480,6 +480,60 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =1{1 item} other{{count} itens}}'**
   String reportsProductLines(int count);
+
+  /// Home button that opens the device-pairing screen (RF-10.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincular celular'**
+  String get pairButton;
+
+  /// Title of the pairing screen that shows the QR.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincular celular'**
+  String get pairTitle;
+
+  /// Explains how the one-time pairing works (RF-10.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.'**
+  String get pairInstructions;
+
+  /// Shown when a pairing secret already exists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.'**
+  String get pairAlreadyPaired;
+
+  /// Button that opens the pairing-QR scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear código'**
+  String get pairScanButton;
+
+  /// Title of the pairing-QR scanner screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear código'**
+  String get pairScanTitle;
+
+  /// Shown after a pairing QR is scanned and the secret stored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Celulares vinculados.'**
+  String get pairSuccess;
+
+  /// Shown when a scanned code is not a valid pairing QR.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.'**
+  String get pairError;
+
+  /// Retry button in the pairing scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar de novo'**
+  String get pairTryAgain;
 }
 
 class _AppLocalizationsDelegate
