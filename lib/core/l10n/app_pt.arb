@@ -315,5 +315,37 @@
   "pairTryAgain": "Tentar de novo",
   "@pairTryAgain": {
     "description": "Retry button in the pairing scanner."
+  },
+  "syncTestButton": "Testar sincronização",
+  "@syncTestButton": {
+    "description": "Home button that opens the sync connectivity test (T-14)."
+  },
+  "syncTestTitle": "Sincronização (teste)",
+  "@syncTestTitle": {
+    "description": "Title of the sync connectivity test screen."
+  },
+  "syncTestStart": "Procurar o outro celular",
+  "@syncTestStart": {
+    "description": "Button that starts a discover-and-connect attempt."
+  },
+  "syncTestSearching": "Procurando o outro celular…",
+  "@syncTestSearching": {
+    "description": "Shown while discovering and connecting."
+  },
+  "syncTestConnected": "Conectado ao outro celular.",
+  "@syncTestConnected": {
+    "description": "Shown when the handshake with the paired peer succeeds."
+  },
+  "syncTestNotFound": "Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).",
+  "@syncTestNotFound": {
+    "description": "Shown when no peer is found; covers the guest-network case (RF-10.7)."
+  },
+  "syncTestNotPaired": "Vincule os dois celulares primeiro.",
+  "@syncTestNotPaired": {
+    "description": "Shown when this phone has no pairing secret yet."
+  },
+  "syncTestFailed": "Falha ao conectar com o outro celular.",
+  "@syncTestFailed": {
+    "description": "Shown when a peer was found but the secure handshake failed."
   }
 }

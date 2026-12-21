@@ -534,6 +534,54 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Tentar de novo'**
   String get pairTryAgain;
+
+  /// Home button that opens the sync connectivity test (T-14).
+  ///
+  /// In pt, this message translates to:
+  /// **'Testar sincronização'**
+  String get syncTestButton;
+
+  /// Title of the sync connectivity test screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização (teste)'**
+  String get syncTestTitle;
+
+  /// Button that starts a discover-and-connect attempt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar o outro celular'**
+  String get syncTestStart;
+
+  /// Shown while discovering and connecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando o outro celular…'**
+  String get syncTestSearching;
+
+  /// Shown when the handshake with the paired peer succeeds.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectado ao outro celular.'**
+  String get syncTestConnected;
+
+  /// Shown when no peer is found; covers the guest-network case (RF-10.7).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).'**
+  String get syncTestNotFound;
+
+  /// Shown when this phone has no pairing secret yet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincule os dois celulares primeiro.'**
+  String get syncTestNotPaired;
+
+  /// Shown when a peer was found but the secure handshake failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao conectar com o outro celular.'**
+  String get syncTestFailed;
 }
 
 class _AppLocalizationsDelegate
