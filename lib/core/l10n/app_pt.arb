@@ -214,5 +214,70 @@
   "aiStatusOffline": "Sem conexão com a internet",
   "@aiStatusOffline": {
     "description": "Shown when there is no network (RF-05.4)."
+  },
+  "reportsButton": "Relatórios",
+  "@reportsButton": {
+    "description": "Home button that opens the charts screen (RF-09)."
+  },
+  "reportsTitle": "Relatórios",
+  "@reportsTitle": {
+    "description": "Title of the charts screen."
+  },
+  "reportsTabByCategory": "Por categoria",
+  "@reportsTabByCategory": {
+    "description": "Tab: spending by category (view 1)."
+  },
+  "reportsTabMonthly": "Evolução mensal",
+  "@reportsTabMonthly": {
+    "description": "Tab: monthly evolution (view 2)."
+  },
+  "reportsTabDetail": "Detalhe",
+  "@reportsTabDetail": {
+    "description": "Tab: category detail (view 3)."
+  },
+  "reportsEmpty": "Nenhum gasto no período.",
+  "@reportsEmpty": {
+    "description": "Shown when a view has no data for the selected period."
+  },
+  "reportsTotalLabel": "Total: {amount}",
+  "@reportsTotalLabel": {
+    "description": "Sum of the current view.",
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "reportsPreviousPeriod": "Período anterior",
+  "@reportsPreviousPeriod": {
+    "description": "Button to move the month/range filter back."
+  },
+  "reportsNextPeriod": "Próximo período",
+  "@reportsNextPeriod": {
+    "description": "Button to move the month/range filter forward."
+  },
+  "reportsPickRange": "Escolher período",
+  "@reportsPickRange": {
+    "description": "Button that opens a free date-range picker (view 1)."
+  },
+  "reportsMonthsCount": "{count} meses",
+  "@reportsMonthsCount": {
+    "description": "Label for the 6/12 months toggle (view 2).",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportsSelectCategories": "Categorias",
+  "@reportsSelectCategories": {
+    "description": "Button that opens the category selector for the lines (view 2)."
+  },
+  "reportsPickCategory": "Escolher categoria",
+  "@reportsPickCategory": {
+    "description": "Hint to pick a category in the detail view (view 3)."
+  },
+  "reportsProductLines": "{count, plural, =1{1 item} other{{count} itens}}",
+  "@reportsProductLines": {
+    "description": "How many receipt lines were summed for a product (view 3).",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
   }
 }

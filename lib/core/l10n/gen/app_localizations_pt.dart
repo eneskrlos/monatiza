@@ -171,4 +171,58 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiStatusOffline => 'Sem conexão com a internet';
+
+  @override
+  String get reportsButton => 'Relatórios';
+
+  @override
+  String get reportsTitle => 'Relatórios';
+
+  @override
+  String get reportsTabByCategory => 'Por categoria';
+
+  @override
+  String get reportsTabMonthly => 'Evolução mensal';
+
+  @override
+  String get reportsTabDetail => 'Detalhe';
+
+  @override
+  String get reportsEmpty => 'Nenhum gasto no período.';
+
+  @override
+  String reportsTotalLabel(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String get reportsPreviousPeriod => 'Período anterior';
+
+  @override
+  String get reportsNextPeriod => 'Próximo período';
+
+  @override
+  String get reportsPickRange => 'Escolher período';
+
+  @override
+  String reportsMonthsCount(int count) {
+    return '$count meses';
+  }
+
+  @override
+  String get reportsSelectCategories => 'Categorias';
+
+  @override
+  String get reportsPickCategory => 'Escolher categoria';
+
+  @override
+  String reportsProductLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
 }

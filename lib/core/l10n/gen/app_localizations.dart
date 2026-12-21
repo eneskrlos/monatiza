@@ -396,6 +396,90 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Sem conexão com a internet'**
   String get aiStatusOffline;
+
+  /// Home button that opens the charts screen (RF-09).
+  ///
+  /// In pt, this message translates to:
+  /// **'Relatórios'**
+  String get reportsButton;
+
+  /// Title of the charts screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Relatórios'**
+  String get reportsTitle;
+
+  /// Tab: spending by category (view 1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Por categoria'**
+  String get reportsTabByCategory;
+
+  /// Tab: monthly evolution (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'Evolução mensal'**
+  String get reportsTabMonthly;
+
+  /// Tab: category detail (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhe'**
+  String get reportsTabDetail;
+
+  /// Shown when a view has no data for the selected period.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum gasto no período.'**
+  String get reportsEmpty;
+
+  /// Sum of the current view.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total: {amount}'**
+  String reportsTotalLabel(String amount);
+
+  /// Button to move the month/range filter back.
+  ///
+  /// In pt, this message translates to:
+  /// **'Período anterior'**
+  String get reportsPreviousPeriod;
+
+  /// Button to move the month/range filter forward.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo período'**
+  String get reportsNextPeriod;
+
+  /// Button that opens a free date-range picker (view 1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher período'**
+  String get reportsPickRange;
+
+  /// Label for the 6/12 months toggle (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} meses'**
+  String reportsMonthsCount(int count);
+
+  /// Button that opens the category selector for the lines (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'Categorias'**
+  String get reportsSelectCategories;
+
+  /// Hint to pick a category in the detail view (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher categoria'**
+  String get reportsPickCategory;
+
+  /// How many receipt lines were summed for a product (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} itens}}'**
+  String reportsProductLines(int count);
 }
 
 class _AppLocalizationsDelegate
