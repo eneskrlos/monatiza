@@ -27,10 +27,17 @@ class DiscoveredPeer {
 
 /// An authenticated, encrypted session with a peer (RF-10.3). [key] is the
 /// AES-GCM session key; [peerDeviceId] is the authenticated id of the other
-/// phone. The actual row exchange over this session is T-15.
+/// phone. [sessionToken] identifies this session on the server so the stateless
+/// HTTP data exchange (T-15) can be bound to it; it is null until the client
+/// reads it from the handshake response.
 class SecureSession {
-  const SecureSession({required this.key, required this.peerDeviceId});
+  const SecureSession({
+    required this.key,
+    required this.peerDeviceId,
+    this.sessionToken,
+  });
 
   final Uint8List key;
   final String peerDeviceId;
+  final String? sessionToken;
 }

@@ -35,6 +35,9 @@ class _FakeSecrets implements PairingSecretStore {
 
 class _FakePeers implements SyncPeerStore {
   final List<String> ids = [];
+  final Map<String, String> sent = {};
+  final Map<String, String> received = {};
+
   @override
   Future<void> recordPeer(String deviceId) async {
     if (!ids.contains(deviceId)) ids.add(deviceId);
@@ -42,6 +45,24 @@ class _FakePeers implements SyncPeerStore {
 
   @override
   Future<List<String>> peerIds() async => ids;
+
+  @override
+  Future<String?> lastHlcSent(String deviceId) async => sent[deviceId];
+
+  @override
+  Future<String?> lastHlcReceived(String deviceId) async => received[deviceId];
+
+  @override
+  Future<void> advanceSent(String deviceId, String hlc) async {
+    final current = sent[deviceId];
+    if (current == null || current.compareTo(hlc) < 0) sent[deviceId] = hlc;
+  }
+
+  @override
+  Future<void> advanceReceived(String deviceId, String hlc) async {
+    final current = received[deviceId];
+    if (current == null || current.compareTo(hlc) < 0) received[deviceId] = hlc;
+  }
 }
 
 Uint8List _secretOf(int seed) =>

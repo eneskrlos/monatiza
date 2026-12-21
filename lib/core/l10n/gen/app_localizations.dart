@@ -535,53 +535,47 @@ abstract class AppLocalizations {
   /// **'Tentar de novo'**
   String get pairTryAgain;
 
-  /// Home button that opens the sync connectivity test (T-14).
+  /// Home button and action that starts a sync (RF-10.6).
   ///
   /// In pt, this message translates to:
-  /// **'Testar sincronização'**
-  String get syncTestButton;
+  /// **'Sincronizar agora'**
+  String get syncButton;
 
-  /// Title of the sync connectivity test screen.
+  /// Title of the sync screen.
   ///
   /// In pt, this message translates to:
-  /// **'Sincronização (teste)'**
-  String get syncTestTitle;
+  /// **'Sincronização'**
+  String get syncTitle;
 
-  /// Button that starts a discover-and-connect attempt.
+  /// Shown while discovering, connecting and exchanging rows.
   ///
   /// In pt, this message translates to:
-  /// **'Procurar o outro celular'**
-  String get syncTestStart;
+  /// **'Sincronizando…'**
+  String get syncRunning;
 
-  /// Shown while discovering and connecting.
+  /// Shown when the exchange succeeds, with row counts.
   ///
   /// In pt, this message translates to:
-  /// **'Procurando o outro celular…'**
-  String get syncTestSearching;
-
-  /// Shown when the handshake with the paired peer succeeds.
-  ///
-  /// In pt, this message translates to:
-  /// **'Conectado ao outro celular.'**
-  String get syncTestConnected;
+  /// **'Sincronizado: {pulled} recebidos, {pushed} enviados.'**
+  String syncDone(int pulled, int pushed);
 
   /// Shown when no peer is found; covers the guest-network case (RF-10.7).
   ///
   /// In pt, this message translates to:
   /// **'Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).'**
-  String get syncTestNotFound;
+  String get syncNotFound;
 
   /// Shown when this phone has no pairing secret yet.
   ///
   /// In pt, this message translates to:
   /// **'Vincule os dois celulares primeiro.'**
-  String get syncTestNotPaired;
+  String get syncNotPaired;
 
-  /// Shown when a peer was found but the secure handshake failed.
+  /// Shown when a peer was found but the secure exchange failed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao conectar com o outro celular.'**
-  String get syncTestFailed;
+  /// **'Falha ao sincronizar com o outro celular.'**
+  String get syncFailed;
 }
 
 class _AppLocalizationsDelegate

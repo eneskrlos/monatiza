@@ -56,7 +56,7 @@ class HomePlaceholderScreen extends ConsumerWidget {
             FButton(
               variant: FButtonVariant.outline,
               onPress: () => context.push('/sincronizar-teste'),
-              child: Text(l10n.syncTestButton),
+              child: Text(l10n.syncButton),
             ),
             const SizedBox(height: 32),
             SizedBox(
