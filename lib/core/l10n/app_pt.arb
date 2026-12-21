@@ -279,5 +279,41 @@
     "placeholders": {
       "count": { "type": "int" }
     }
+  },
+  "pairButton": "Vincular celular",
+  "@pairButton": {
+    "description": "Home button that opens the device-pairing screen (RF-10.1)."
+  },
+  "pairTitle": "Vincular celular",
+  "@pairTitle": {
+    "description": "Title of the pairing screen that shows the QR."
+  },
+  "pairInstructions": "Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.",
+  "@pairInstructions": {
+    "description": "Explains how the one-time pairing works (RF-10.1)."
+  },
+  "pairAlreadyPaired": "Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.",
+  "@pairAlreadyPaired": {
+    "description": "Shown when a pairing secret already exists."
+  },
+  "pairScanButton": "Escanear código",
+  "@pairScanButton": {
+    "description": "Button that opens the pairing-QR scanner."
+  },
+  "pairScanTitle": "Escanear código",
+  "@pairScanTitle": {
+    "description": "Title of the pairing-QR scanner screen."
+  },
+  "pairSuccess": "Celulares vinculados.",
+  "@pairSuccess": {
+    "description": "Shown after a pairing QR is scanned and the secret stored."
+  },
+  "pairError": "Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.",
+  "@pairError": {
+    "description": "Shown when a scanned code is not a valid pairing QR."
+  },
+  "pairTryAgain": "Tentar de novo",
+  "@pairTryAgain": {
+    "description": "Retry button in the pairing scanner."
   }
 }
