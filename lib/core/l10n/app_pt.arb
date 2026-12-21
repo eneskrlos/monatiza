@@ -347,5 +347,29 @@
   "syncFailed": "Falha ao sincronizar com o outro celular.",
   "@syncFailed": {
     "description": "Shown when a peer was found but the secure exchange failed."
+  },
+  "backupButton": "Exportar backup",
+  "@backupButton": {
+    "description": "Home button and action that exports the encrypted backup (RF-11)."
+  },
+  "backupTitle": "Backup",
+  "@backupTitle": {
+    "description": "Title of the backup export screen."
+  },
+  "backupExplain": "Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.",
+  "@backupExplain": {
+    "description": "Explains what the backup export does."
+  },
+  "backupKeyWarning": "Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.",
+  "@backupKeyWarning": {
+    "description": "Warns that the backup is encrypted with this device's key and cannot be restored elsewhere."
+  },
+  "backupDone": "Backup exportado.",
+  "@backupDone": {
+    "description": "Shown when the backup file was created and shared."
+  },
+  "backupError": "Falha ao exportar o backup.",
+  "@backupError": {
+    "description": "Shown when the backup export failed."
   }
 }

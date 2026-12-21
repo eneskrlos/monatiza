@@ -279,4 +279,24 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncFailed => 'Falha ao sincronizar com o outro celular.';
+
+  @override
+  String get backupButton => 'Exportar backup';
+
+  @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupExplain =>
+      'Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.';
+
+  @override
+  String get backupKeyWarning =>
+      'Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.';
+
+  @override
+  String get backupDone => 'Backup exportado.';
+
+  @override
+  String get backupError => 'Falha ao exportar o backup.';
 }

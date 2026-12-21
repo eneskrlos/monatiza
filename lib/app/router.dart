@@ -5,6 +5,7 @@ import 'package:monatiza/app/home_placeholder_screen.dart';
 import 'package:monatiza/modules/manual_expenses/manual_expenses.dart';
 import 'package:monatiza/modules/receipts/receipts.dart';
 import 'package:monatiza/modules/reports/reports.dart';
+import 'package:monatiza/modules/settings/settings.dart';
 import 'package:monatiza/modules/sync/sync.dart';
 
 /// Application router.
@@ -54,6 +55,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sincronizar-teste',
         builder: (context, state) => const SyncTestScreen(),
+      ),
+      GoRoute(
+        path: '/exportar-backup',
+        builder: (context, state) => const BackupScreen(),
       ),
     ],
   );
