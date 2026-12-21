@@ -176,11 +176,16 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: FButton(
-            onPress: _submitting ? null : () => _confirm(l10n, rows),
-            child: Text(l10n.saveButton),
+        // SafeArea keeps the Salvar button above the system navigation/gesture
+        // bar (it was overlapping it on phones with gesture navigation).
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FButton(
+              onPress: _submitting ? null : () => _confirm(l10n, rows),
+              child: Text(l10n.saveButton),
+            ),
           ),
         ),
       ],
