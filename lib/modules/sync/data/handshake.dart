@@ -58,11 +58,15 @@ class Handshake {
   }
 
   /// Step 2 (server). Verifies the client's proof, derives the session key and
-  /// returns the response JSON plus the established [SecureSession].
+  /// returns the response JSON plus the established [SecureSession]. When
+  /// [sessionToken] is given it is echoed in the response (cleartext) so the
+  /// client can bind the stateless data exchange to the server's in-memory
+  /// session (T-15); the token is not secret and never carries the session key.
   Future<({String response, SecureSession session})> serverRespond({
     required List<int> secret,
     required String serverDeviceId,
     required String requestJson,
+    String? sessionToken,
   }) async {
     final map = _decode(requestJson);
     final cnonce = _readNonce(map, 'cnonce');
@@ -101,10 +105,15 @@ class Handshake {
       'snonce': base64.encode(snonce),
       'device': serverDeviceId,
       'proof': serverProof,
+      'session': ?sessionToken,
     });
     return (
       response: response,
-      session: SecureSession(key: key, peerDeviceId: clientDeviceId),
+      session: SecureSession(
+        key: key,
+        peerDeviceId: clientDeviceId,
+        sessionToken: sessionToken,
+      ),
     );
   }
 
@@ -135,7 +144,12 @@ class Handshake {
         'server:$serverDeviceId') {
       throw const SyncAuthException();
     }
-    return SecureSession(key: key, peerDeviceId: serverDeviceId);
+    final sessionToken = map['session'];
+    return SecureSession(
+      key: key,
+      peerDeviceId: serverDeviceId,
+      sessionToken: sessionToken is String ? sessionToken : null,
+    );
   }
 
   Uint8List _nonce() {

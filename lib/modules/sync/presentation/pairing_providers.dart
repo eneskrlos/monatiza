@@ -6,6 +6,7 @@ import 'package:monatiza/modules/sync/data/bonsoir_sync_discovery.dart';
 import 'package:monatiza/modules/sync/data/pairing_service.dart';
 import 'package:monatiza/modules/sync/data/secure_pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
+import 'package:monatiza/modules/sync/data/sync_exchange.dart';
 import 'package:monatiza/modules/sync/data/sync_peer_store_drift.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
@@ -47,30 +48,46 @@ final syncDiscoveryProvider = Provider<SyncDiscovery>((ref) {
   return BonsoirSyncDiscovery();
 });
 
-/// Local HTTP server answering the handshake (RF-10.3).
-final syncServerProvider = Provider<SyncServer>((ref) {
+/// One phone's side of the incremental exchange and merge (RF-10.4/10.5). Async
+/// because it needs the live [HlcClock], which is seeded from the database.
+final syncExchangeProvider = FutureProvider<SyncExchange>((ref) async {
+  final clock = await ref.watch(hlcClockProvider.future);
+  final deviceId = await ref.watch(deviceIdProvider.future);
+  return SyncExchange(
+    db: ref.watch(appDatabaseProvider),
+    clock: clock,
+    peers: ref.watch(syncPeerStoreProvider),
+    deviceId: deviceId,
+  );
+});
+
+/// Local HTTP server for the handshake and exchange (RF-10.3/10.4).
+final syncServerProvider = FutureProvider<SyncServer>((ref) async {
   return SyncServer(
     secretStore: ref.watch(pairingSecretStoreProvider),
     deviceIdentity: ref.watch(deviceIdentityProvider),
     peerStore: ref.watch(syncPeerStoreProvider),
+    exchange: await ref.watch(syncExchangeProvider.future),
   );
 });
 
-/// Connects to a discovered peer and runs the handshake (RF-10.3).
-final syncClientProvider = Provider<SyncClient>((ref) {
+/// Connects to a discovered peer, runs the handshake and exchange (RF-10.3/10.4).
+final syncClientProvider = FutureProvider<SyncClient>((ref) async {
   return SyncClient(
     secretStore: ref.watch(pairingSecretStoreProvider),
     deviceIdentity: ref.watch(deviceIdentityProvider),
     peerStore: ref.watch(syncPeerStoreProvider),
+    exchange: await ref.watch(syncExchangeProvider.future),
   );
 });
 
-/// Orchestrates one discover-and-connect attempt (T-14 diagnostic).
-final syncSessionServiceProvider = Provider<SyncSessionService>((ref) {
+/// Orchestrates one "Sincronizar agora" attempt (RF-10.6).
+final syncSessionServiceProvider =
+    FutureProvider<SyncSessionService>((ref) async {
   return SyncSessionService(
-    server: ref.watch(syncServerProvider),
+    server: await ref.watch(syncServerProvider.future),
     discovery: ref.watch(syncDiscoveryProvider),
-    client: ref.watch(syncClientProvider),
+    client: await ref.watch(syncClientProvider.future),
     secretStore: ref.watch(pairingSecretStoreProvider),
     deviceIdentity: ref.watch(deviceIdentityProvider),
   );

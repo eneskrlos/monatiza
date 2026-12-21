@@ -1,8 +1,9 @@
 /// Public API of the sync module (RF-10).
 ///
-/// Only this file may be imported by other modules. T-13 covers the one-time
-/// pairing (RF-10.1); discovery, the encrypted channel and the row exchange
-/// come in T-14/T-15.
+/// Only this file may be imported by other modules. It covers the one-time
+/// pairing (RF-10.1, T-13), LAN discovery and the encrypted channel
+/// (RF-10.2–3, T-14) and the incremental row exchange and merge (RF-10.4–7,
+/// T-15).
 library;
 
 export 'domain/pairing_secret_store.dart' show PairingSecretStore;

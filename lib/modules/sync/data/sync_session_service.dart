@@ -7,9 +7,9 @@ import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
 import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 
-/// Ties the pieces of T-14 together: start the local server, advertise, browse
-/// for the paired peer and run the handshake. It establishes an authenticated
-/// session but exchanges no data yet (that is T-15).
+/// Ties the pieces together (RF-10.2–4): start the local server, advertise,
+/// browse for the paired peer, run the handshake and the incremental exchange.
+/// This is the engine behind "Sincronizar agora" (RF-10.6).
 class SyncSessionService {
   SyncSessionService({
     required SyncServer server,
@@ -29,10 +29,10 @@ class SyncSessionService {
   final PairingSecretStore _secrets;
   final DeviceIdentity _identity;
 
-  /// One attempt to meet the other phone on the LAN and authenticate (RF-10.2
-  /// / 10.3). Starts the server and advertising, waits for the first peer and
-  /// connects. Everything is torn down before returning.
-  Future<SyncAttempt> findAndConnect({
+  /// One sync attempt (RF-10.2–4): start the server and advertising, wait for
+  /// the paired peer, run the handshake and exchange rows both ways. Everything
+  /// is torn down before returning.
+  Future<SyncAttempt> syncNow({
     Duration timeout = const Duration(seconds: 8),
   }) async {
     if (!await _secrets.hasSecret()) return const SyncNotPaired();
@@ -44,7 +44,12 @@ class SyncSessionService {
       final peer =
           await _lan.discover(ownDeviceId: ownId).first.timeout(timeout);
       final session = await _connector.connect(peer);
-      return SyncConnected(session.peerDeviceId);
+      final counts = await _connector.exchange(peer, session);
+      return SyncConnected(
+        session.peerDeviceId,
+        pulled: counts.pulled,
+        pushed: counts.pushed,
+      );
     } on TimeoutException {
       return const SyncNoPeerFound();
     } on SyncException catch (error) {
@@ -56,15 +61,17 @@ class SyncSessionService {
   }
 }
 
-/// Outcome of [SyncSessionService.findAndConnect].
+/// Outcome of [SyncSessionService.syncNow].
 sealed class SyncAttempt {
   const SyncAttempt();
 }
 
-/// Authenticated the paired peer on the LAN.
+/// Synced with the paired peer: [pulled] rows came in, [pushed] went out.
 class SyncConnected extends SyncAttempt {
-  const SyncConnected(this.peerDeviceId);
+  const SyncConnected(this.peerDeviceId, {this.pulled = 0, this.pushed = 0});
   final String peerDeviceId;
+  final int pulled;
+  final int pushed;
 }
 
 /// No peer appeared in time (the other phone is off, or the router isolates

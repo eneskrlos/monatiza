@@ -30,6 +30,14 @@ class _FakePeers implements SyncPeerStore {
   Future<void> recordPeer(String deviceId) async {}
   @override
   Future<List<String>> peerIds() async => const [];
+  @override
+  Future<String?> lastHlcSent(String deviceId) async => null;
+  @override
+  Future<String?> lastHlcReceived(String deviceId) async => null;
+  @override
+  Future<void> advanceSent(String deviceId, String hlc) async {}
+  @override
+  Future<void> advanceReceived(String deviceId, String hlc) async {}
 }
 
 /// Advertises as a no-op and never reports a peer.
@@ -68,14 +76,14 @@ void main() {
   }
 
   test('reports not paired when there is no secret', () async {
-    final result = await build(_FakeSecrets(null)).findAndConnect();
+    final result = await build(_FakeSecrets(null)).syncNow();
     expect(result, isA<SyncNotPaired>());
   });
 
   test('reports no peer found when nobody answers in time', () async {
     final secret = Uint8List.fromList(List<int>.generate(32, (i) => i));
     final result = await build(_FakeSecrets(secret))
-        .findAndConnect(timeout: const Duration(milliseconds: 300));
+        .syncNow(timeout: const Duration(milliseconds: 300));
     expect(result, isA<SyncNoPeerFound>());
   });
 }

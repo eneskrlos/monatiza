@@ -257,27 +257,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pairTryAgain => 'Tentar de novo';
 
   @override
-  String get syncTestButton => 'Testar sincronização';
+  String get syncButton => 'Sincronizar agora';
 
   @override
-  String get syncTestTitle => 'Sincronização (teste)';
+  String get syncTitle => 'Sincronização';
 
   @override
-  String get syncTestStart => 'Procurar o outro celular';
+  String get syncRunning => 'Sincronizando…';
 
   @override
-  String get syncTestSearching => 'Procurando o outro celular…';
+  String syncDone(int pulled, int pushed) {
+    return 'Sincronizado: $pulled recebidos, $pushed enviados.';
+  }
 
   @override
-  String get syncTestConnected => 'Conectado ao outro celular.';
-
-  @override
-  String get syncTestNotFound =>
+  String get syncNotFound =>
       'Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).';
 
   @override
-  String get syncTestNotPaired => 'Vincule os dois celulares primeiro.';
+  String get syncNotPaired => 'Vincule os dois celulares primeiro.';
 
   @override
-  String get syncTestFailed => 'Falha ao conectar com o outro celular.';
+  String get syncFailed => 'Falha ao sincronizar com o outro celular.';
 }

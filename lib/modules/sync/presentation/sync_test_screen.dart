@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
+import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 import 'package:monatiza/modules/sync/presentation/pairing_providers.dart';
 
-/// Temporary diagnostic for T-14: runs one discover-and-connect attempt and
-/// reports whether the two phones met and authenticated on the LAN. No data is
-/// exchanged (that is T-15); the real "Sincronizar agora" lives in Settings
-/// (T-17).
+/// "Sincronizar agora" (RF-10.6): runs one discover → handshake → exchange
+/// attempt and reports the outcome. The definitive home for this action is
+/// Settings (T-17).
 class SyncTestScreen extends ConsumerStatefulWidget {
   const SyncTestScreen({super.key});
 
@@ -26,8 +26,13 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
       _running = true;
       _result = null;
     });
-    final result =
-        await ref.read(syncSessionServiceProvider).findAndConnect();
+    SyncAttempt result;
+    try {
+      final service = await ref.read(syncSessionServiceProvider.future);
+      result = await service.syncNow();
+    } on Object {
+      result = const SyncFailed(SyncUnavailableException());
+    }
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -36,10 +41,11 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
   }
 
   String _message(AppLocalizations l10n, SyncAttempt result) => switch (result) {
-        SyncConnected() => l10n.syncTestConnected,
-        SyncNoPeerFound() => l10n.syncTestNotFound,
-        SyncNotPaired() => l10n.syncTestNotPaired,
-        SyncFailed() => l10n.syncTestFailed,
+        SyncConnected(:final pulled, :final pushed) =>
+          l10n.syncDone(pulled, pushed),
+        SyncNoPeerFound() => l10n.syncNotFound,
+        SyncNotPaired() => l10n.syncNotPaired,
+        SyncFailed() => l10n.syncFailed,
       };
 
   @override
@@ -48,7 +54,7 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
     final result = _result;
 
     return FScaffold(
-      header: FHeader(title: Text(l10n.syncTestTitle)),
+      header: FHeader(title: Text(l10n.syncTitle)),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -58,7 +64,7 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
               if (_running) ...[
                 const CircularProgressIndicator(),
                 const SizedBox(height: 16),
-                Text(l10n.syncTestSearching, textAlign: TextAlign.center),
+                Text(l10n.syncRunning, textAlign: TextAlign.center),
               ] else ...[
                 if (result != null)
                   Padding(
@@ -70,7 +76,7 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
                   ),
                 FButton(
                   onPress: _run,
-                  child: Text(l10n.syncTestStart),
+                  child: Text(l10n.syncButton),
                 ),
               ],
             ],
