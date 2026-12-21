@@ -396,6 +396,414 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Sem conexão com a internet'**
   String get aiStatusOffline;
+
+  /// Home button that opens the charts screen (RF-09).
+  ///
+  /// In pt, this message translates to:
+  /// **'Relatórios'**
+  String get reportsButton;
+
+  /// Title of the charts screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Relatórios'**
+  String get reportsTitle;
+
+  /// Tab: spending by category (view 1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Por categoria'**
+  String get reportsTabByCategory;
+
+  /// Tab: monthly evolution (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'Evolução mensal'**
+  String get reportsTabMonthly;
+
+  /// Tab: category detail (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhe'**
+  String get reportsTabDetail;
+
+  /// Shown when a view has no data for the selected period.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum gasto no período.'**
+  String get reportsEmpty;
+
+  /// Sum of the current view.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total: {amount}'**
+  String reportsTotalLabel(String amount);
+
+  /// Button to move the month/range filter back.
+  ///
+  /// In pt, this message translates to:
+  /// **'Período anterior'**
+  String get reportsPreviousPeriod;
+
+  /// Button to move the month/range filter forward.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo período'**
+  String get reportsNextPeriod;
+
+  /// Button that opens a free date-range picker (view 1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher período'**
+  String get reportsPickRange;
+
+  /// Label for the 6/12 months toggle (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} meses'**
+  String reportsMonthsCount(int count);
+
+  /// Button that opens the category selector for the lines (view 2).
+  ///
+  /// In pt, this message translates to:
+  /// **'Categorias'**
+  String get reportsSelectCategories;
+
+  /// Hint to pick a category in the detail view (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher categoria'**
+  String get reportsPickCategory;
+
+  /// How many receipt lines were summed for a product (view 3).
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} itens}}'**
+  String reportsProductLines(int count);
+
+  /// Home button that opens the device-pairing screen (RF-10.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincular celular'**
+  String get pairButton;
+
+  /// Title of the pairing screen that shows the QR.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincular celular'**
+  String get pairTitle;
+
+  /// Explains how the one-time pairing works (RF-10.1).
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.'**
+  String get pairInstructions;
+
+  /// Shown when a pairing secret already exists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.'**
+  String get pairAlreadyPaired;
+
+  /// Button that opens the pairing-QR scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear código'**
+  String get pairScanButton;
+
+  /// Title of the pairing-QR scanner screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear código'**
+  String get pairScanTitle;
+
+  /// Shown after a pairing QR is scanned and the secret stored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Celulares vinculados.'**
+  String get pairSuccess;
+
+  /// Shown when a scanned code is not a valid pairing QR.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.'**
+  String get pairError;
+
+  /// Retry button in the pairing scanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar de novo'**
+  String get pairTryAgain;
+
+  /// Home button and action that starts a sync (RF-10.6).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar agora'**
+  String get syncButton;
+
+  /// Title of the sync screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização'**
+  String get syncTitle;
+
+  /// Shown while discovering, connecting and exchanging rows.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizando…'**
+  String get syncRunning;
+
+  /// Shown when the exchange succeeds, with row counts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizado: {pulled} recebidos, {pushed} enviados.'**
+  String syncDone(int pulled, int pushed);
+
+  /// Shown when no peer is found; covers the guest-network case (RF-10.7).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).'**
+  String get syncNotFound;
+
+  /// Shown when this phone has no pairing secret yet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vincule os dois celulares primeiro.'**
+  String get syncNotPaired;
+
+  /// Shown when a peer was found but the secure exchange failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao sincronizar com o outro celular.'**
+  String get syncFailed;
+
+  /// Home button and action that exports the encrypted backup (RF-11).
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar backup'**
+  String get backupButton;
+
+  /// Title of the backup export screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup'**
+  String get backupTitle;
+
+  /// Explains what the backup export does.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.'**
+  String get backupExplain;
+
+  /// Warns that the backup is encrypted with this device's key and cannot be restored elsewhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.'**
+  String get backupKeyWarning;
+
+  /// Shown when the backup file was created and shared.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup exportado.'**
+  String get backupDone;
+
+  /// Shown when the backup export failed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao exportar o backup.'**
+  String get backupError;
+
+  /// Generic Cancel button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get commonCancel;
+
+  /// Generic Save button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get commonSave;
+
+  /// Generic OK button.
+  ///
+  /// In pt, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// Shown when a sync is skipped because one is already running.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está sincronizando…'**
+  String get syncBusy;
+
+  /// Home entry that opens Settings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get configButton;
+
+  /// Title of the Settings screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get configTitle;
+
+  /// Section header for this device's name.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este celular'**
+  String get configDeviceSection;
+
+  /// Edit button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get configEdit;
+
+  /// Section header for the AI mode and quota.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo IA'**
+  String get configAiSection;
+
+  /// Section header for linked phones.
+  ///
+  /// In pt, this message translates to:
+  /// **'Celulares vinculados'**
+  String get configDevicesSection;
+
+  /// Shown when no peer is linked yet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum celular vinculado ainda.'**
+  String get configNoPeers;
+
+  /// Rename a linked phone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear'**
+  String get configRename;
+
+  /// Section header for categories, rules and backup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dados'**
+  String get configDataSection;
+
+  /// Title of the rename dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get configNameDialogTitle;
+
+  /// Label of the name text field.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get configNameLabel;
+
+  /// Title of the category management screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categorias'**
+  String get categoriesTitle;
+
+  /// Shown when the category list fails to load.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao carregar as categorias.'**
+  String get categoriesLoadError;
+
+  /// Create-category button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar categoria'**
+  String get categoriesCreate;
+
+  /// Category name field label.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get categoriesName;
+
+  /// Option for a top-level category (no parent).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem categoria-mãe'**
+  String get categoriesNoParent;
+
+  /// Rename a category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear'**
+  String get categoriesRename;
+
+  /// Deactivate a category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativar'**
+  String get categoriesDeactivate;
+
+  /// Merge a category into another.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundir'**
+  String get categoriesMerge;
+
+  /// Title of the merge dialog, naming the source category.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundir \"{name}\" em…'**
+  String categoriesMergeInto(String name);
+
+  /// Save button in the rename dialog.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get categoriesSave;
+
+  /// Title of the keyword-rules screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Regras'**
+  String get rulesTitle;
+
+  /// Shown when the rules fail to load.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao carregar as regras.'**
+  String get rulesLoadError;
+
+  /// Explains what keyword rules do.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando não há IA, estas palavras-chave sugerem a categoria.'**
+  String get rulesExplain;
+
+  /// Create-rule button.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar regra'**
+  String get rulesCreate;
+
+  /// Shown when there are no rules.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma regra ainda.'**
+  String get rulesEmpty;
+
+  /// Delete a rule.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir'**
+  String get rulesDelete;
+
+  /// Keyword field label.
+  ///
+  /// In pt, this message translates to:
+  /// **'Palavra-chave'**
+  String get rulesKeyword;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,28 @@ class CurrentUserService {
   final HlcClock _hlcClock;
   final String _device;
 
+  /// This device's user display name (T-17). Seeds the user on first use.
+  Future<String> currentName() async {
+    final id = await getOrCreateUserId();
+    final row = await (_db.select(_db.users)..where((t) => t.id.equals(id)))
+        .getSingle();
+    return row.name;
+  }
+
+  /// Renames this device's user (T-17). Stamps a new HLC so the change syncs.
+  Future<void> updateName(String name) async {
+    await getOrCreateUserId();
+    await (_db.update(_db.users)
+          ..where((t) => t.deviceId.equals(_device) & t.deleted.equals(false)))
+        .write(
+      UsersCompanion(
+        name: Value(name),
+        updatedAt: Value(_hlcClock.issue()),
+        updatedBy: Value(_device),
+      ),
+    );
+  }
+
   /// Returns the id of this device's user, seeding it on first use.
   Future<String> getOrCreateUserId() async {
     final existing = await (_db.select(_db.users)

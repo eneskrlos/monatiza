@@ -1,0 +1,109 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:monatiza/core/database/database_providers.dart';
+import 'package:monatiza/core/sync/sync_providers.dart';
+import 'package:monatiza/modules/sync/data/bonsoir_sync_discovery.dart';
+import 'package:monatiza/modules/sync/data/pairing_service.dart';
+import 'package:monatiza/modules/sync/data/secure_pairing_secret_store.dart';
+import 'package:monatiza/modules/sync/data/sync_client.dart';
+import 'package:monatiza/modules/sync/data/sync_exchange.dart';
+import 'package:monatiza/modules/sync/data/sync_peer_store_drift.dart';
+import 'package:monatiza/modules/sync/data/sync_runner.dart';
+import 'package:monatiza/modules/sync/data/sync_server.dart';
+import 'package:monatiza/modules/sync/data/sync_session_service.dart';
+import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
+import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
+import 'package:monatiza/modules/sync/domain/sync_peer_store.dart';
+
+/// Secure store for the shared pairing secret (RF-10.1).
+final pairingSecretStoreProvider = Provider<PairingSecretStore>((ref) {
+  return SecurePairingSecretStore();
+});
+
+/// Drives the one-time pairing (generate/accept).
+final pairingServiceProvider = Provider<PairingService>((ref) {
+  return PairingService(
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+    store: ref.watch(pairingSecretStoreProvider),
+  );
+});
+
+/// Generates a fresh secret, stores it on this phone and returns the QR content
+/// to show. Regenerated each time the "Vincular celular" screen is opened.
+final pairingQrDataProvider = FutureProvider.autoDispose<String>((ref) {
+  return ref.watch(pairingServiceProvider).generatePairingQr();
+});
+
+/// Whether this phone is already paired (a secret is stored).
+final isPairedProvider = FutureProvider<bool>((ref) {
+  return ref.watch(pairingSecretStoreProvider).hasSecret();
+});
+
+/// Local bookkeeping of paired peers in `sync_peer` (T-14, D-63).
+final syncPeerStoreProvider = Provider<SyncPeerStore>((ref) {
+  return SyncPeerStoreDrift(ref.watch(appDatabaseProvider));
+});
+
+/// mDNS discovery/advertising on the LAN (bonsoir).
+final syncDiscoveryProvider = Provider<SyncDiscovery>((ref) {
+  return BonsoirSyncDiscovery();
+});
+
+/// One phone's side of the incremental exchange and merge (RF-10.4/10.5). Async
+/// because it needs the live [HlcClock], which is seeded from the database.
+final syncExchangeProvider = FutureProvider<SyncExchange>((ref) async {
+  final clock = await ref.watch(hlcClockProvider.future);
+  final deviceId = await ref.watch(deviceIdProvider.future);
+  return SyncExchange(
+    db: ref.watch(appDatabaseProvider),
+    clock: clock,
+    peers: ref.watch(syncPeerStoreProvider),
+    deviceId: deviceId,
+  );
+});
+
+/// Local HTTP server for the handshake and exchange (RF-10.3/10.4).
+final syncServerProvider = FutureProvider<SyncServer>((ref) async {
+  return SyncServer(
+    secretStore: ref.watch(pairingSecretStoreProvider),
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+    peerStore: ref.watch(syncPeerStoreProvider),
+    exchange: await ref.watch(syncExchangeProvider.future),
+  );
+});
+
+/// Connects to a discovered peer, runs the handshake and exchange (RF-10.3/10.4).
+final syncClientProvider = FutureProvider<SyncClient>((ref) async {
+  return SyncClient(
+    secretStore: ref.watch(pairingSecretStoreProvider),
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+    peerStore: ref.watch(syncPeerStoreProvider),
+    exchange: await ref.watch(syncExchangeProvider.future),
+  );
+});
+
+/// Orchestrates one "Sincronizar agora" attempt (RF-10.6).
+final syncSessionServiceProvider =
+    FutureProvider<SyncSessionService>((ref) async {
+  return SyncSessionService(
+    server: await ref.watch(syncServerProvider.future),
+    discovery: ref.watch(syncDiscoveryProvider),
+    client: await ref.watch(syncClientProvider.future),
+    secretStore: ref.watch(pairingSecretStoreProvider),
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+  );
+});
+
+/// Guards sync attempts so a manual run and the automatic on-open run never
+/// overlap (RF-10.6, T-17). Kept alive (not auto-dispose) so its in-progress
+/// flag is shared across the whole app.
+final syncRunnerProvider = Provider<SyncRunner>((ref) {
+  return SyncRunner(
+    service: () => ref.read(syncSessionServiceProvider.future),
+  );
+});
+
+/// The known peers with their editable local names (T-17).
+final syncPeersProvider = FutureProvider<List<SyncPeerInfo>>((ref) {
+  return ref.watch(syncPeerStoreProvider).peers();
+});

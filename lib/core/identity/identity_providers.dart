@@ -19,3 +19,9 @@ final currentUserIdProvider = FutureProvider<String>((ref) async {
   final service = await ref.watch(currentUserServiceProvider.future);
   return service.getOrCreateUserId();
 });
+
+/// This device's user display name (T-17).
+final currentUserNameProvider = FutureProvider<String>((ref) async {
+  final service = await ref.watch(currentUserServiceProvider.future);
+  return service.currentName();
+});

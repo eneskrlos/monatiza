@@ -171,4 +171,231 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiStatusOffline => 'Sem conexão com a internet';
+
+  @override
+  String get reportsButton => 'Relatórios';
+
+  @override
+  String get reportsTitle => 'Relatórios';
+
+  @override
+  String get reportsTabByCategory => 'Por categoria';
+
+  @override
+  String get reportsTabMonthly => 'Evolução mensal';
+
+  @override
+  String get reportsTabDetail => 'Detalhe';
+
+  @override
+  String get reportsEmpty => 'Nenhum gasto no período.';
+
+  @override
+  String reportsTotalLabel(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String get reportsPreviousPeriod => 'Período anterior';
+
+  @override
+  String get reportsNextPeriod => 'Próximo período';
+
+  @override
+  String get reportsPickRange => 'Escolher período';
+
+  @override
+  String reportsMonthsCount(int count) {
+    return '$count meses';
+  }
+
+  @override
+  String get reportsSelectCategories => 'Categorias';
+
+  @override
+  String get reportsPickCategory => 'Escolher categoria';
+
+  @override
+  String reportsProductLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairButton => 'Vincular celular';
+
+  @override
+  String get pairTitle => 'Vincular celular';
+
+  @override
+  String get pairInstructions =>
+      'Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.';
+
+  @override
+  String get pairAlreadyPaired =>
+      'Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.';
+
+  @override
+  String get pairScanButton => 'Escanear código';
+
+  @override
+  String get pairScanTitle => 'Escanear código';
+
+  @override
+  String get pairSuccess => 'Celulares vinculados.';
+
+  @override
+  String get pairError =>
+      'Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.';
+
+  @override
+  String get pairTryAgain => 'Tentar de novo';
+
+  @override
+  String get syncButton => 'Sincronizar agora';
+
+  @override
+  String get syncTitle => 'Sincronização';
+
+  @override
+  String get syncRunning => 'Sincronizando…';
+
+  @override
+  String syncDone(int pulled, int pushed) {
+    return 'Sincronizado: $pulled recebidos, $pushed enviados.';
+  }
+
+  @override
+  String get syncNotFound =>
+      'Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).';
+
+  @override
+  String get syncNotPaired => 'Vincule os dois celulares primeiro.';
+
+  @override
+  String get syncFailed => 'Falha ao sincronizar com o outro celular.';
+
+  @override
+  String get backupButton => 'Exportar backup';
+
+  @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupExplain =>
+      'Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.';
+
+  @override
+  String get backupKeyWarning =>
+      'Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.';
+
+  @override
+  String get backupDone => 'Backup exportado.';
+
+  @override
+  String get backupError => 'Falha ao exportar o backup.';
+
+  @override
+  String get commonCancel => 'Cancelar';
+
+  @override
+  String get commonSave => 'Salvar';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get syncBusy => 'Já está sincronizando…';
+
+  @override
+  String get configButton => 'Configurações';
+
+  @override
+  String get configTitle => 'Configurações';
+
+  @override
+  String get configDeviceSection => 'Este celular';
+
+  @override
+  String get configEdit => 'Editar';
+
+  @override
+  String get configAiSection => 'Modo IA';
+
+  @override
+  String get configDevicesSection => 'Celulares vinculados';
+
+  @override
+  String get configNoPeers => 'Nenhum celular vinculado ainda.';
+
+  @override
+  String get configRename => 'Renomear';
+
+  @override
+  String get configDataSection => 'Dados';
+
+  @override
+  String get configNameDialogTitle => 'Nome';
+
+  @override
+  String get configNameLabel => 'Nome';
+
+  @override
+  String get categoriesTitle => 'Categorias';
+
+  @override
+  String get categoriesLoadError => 'Falha ao carregar as categorias.';
+
+  @override
+  String get categoriesCreate => 'Criar categoria';
+
+  @override
+  String get categoriesName => 'Nome';
+
+  @override
+  String get categoriesNoParent => 'Sem categoria-mãe';
+
+  @override
+  String get categoriesRename => 'Renomear';
+
+  @override
+  String get categoriesDeactivate => 'Desativar';
+
+  @override
+  String get categoriesMerge => 'Fundir';
+
+  @override
+  String categoriesMergeInto(String name) {
+    return 'Fundir \"$name\" em…';
+  }
+
+  @override
+  String get categoriesSave => 'Salvar';
+
+  @override
+  String get rulesTitle => 'Regras';
+
+  @override
+  String get rulesLoadError => 'Falha ao carregar as regras.';
+
+  @override
+  String get rulesExplain =>
+      'Quando não há IA, estas palavras-chave sugerem a categoria.';
+
+  @override
+  String get rulesCreate => 'Criar regra';
+
+  @override
+  String get rulesEmpty => 'Nenhuma regra ainda.';
+
+  @override
+  String get rulesDelete => 'Excluir';
+
+  @override
+  String get rulesKeyword => 'Palavra-chave';
 }

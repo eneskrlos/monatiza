@@ -214,5 +214,229 @@
   "aiStatusOffline": "Sem conexão com a internet",
   "@aiStatusOffline": {
     "description": "Shown when there is no network (RF-05.4)."
-  }
+  },
+  "reportsButton": "Relatórios",
+  "@reportsButton": {
+    "description": "Home button that opens the charts screen (RF-09)."
+  },
+  "reportsTitle": "Relatórios",
+  "@reportsTitle": {
+    "description": "Title of the charts screen."
+  },
+  "reportsTabByCategory": "Por categoria",
+  "@reportsTabByCategory": {
+    "description": "Tab: spending by category (view 1)."
+  },
+  "reportsTabMonthly": "Evolução mensal",
+  "@reportsTabMonthly": {
+    "description": "Tab: monthly evolution (view 2)."
+  },
+  "reportsTabDetail": "Detalhe",
+  "@reportsTabDetail": {
+    "description": "Tab: category detail (view 3)."
+  },
+  "reportsEmpty": "Nenhum gasto no período.",
+  "@reportsEmpty": {
+    "description": "Shown when a view has no data for the selected period."
+  },
+  "reportsTotalLabel": "Total: {amount}",
+  "@reportsTotalLabel": {
+    "description": "Sum of the current view.",
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "reportsPreviousPeriod": "Período anterior",
+  "@reportsPreviousPeriod": {
+    "description": "Button to move the month/range filter back."
+  },
+  "reportsNextPeriod": "Próximo período",
+  "@reportsNextPeriod": {
+    "description": "Button to move the month/range filter forward."
+  },
+  "reportsPickRange": "Escolher período",
+  "@reportsPickRange": {
+    "description": "Button that opens a free date-range picker (view 1)."
+  },
+  "reportsMonthsCount": "{count} meses",
+  "@reportsMonthsCount": {
+    "description": "Label for the 6/12 months toggle (view 2).",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportsSelectCategories": "Categorias",
+  "@reportsSelectCategories": {
+    "description": "Button that opens the category selector for the lines (view 2)."
+  },
+  "reportsPickCategory": "Escolher categoria",
+  "@reportsPickCategory": {
+    "description": "Hint to pick a category in the detail view (view 3)."
+  },
+  "reportsProductLines": "{count, plural, =1{1 item} other{{count} itens}}",
+  "@reportsProductLines": {
+    "description": "How many receipt lines were summed for a product (view 3).",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pairButton": "Vincular celular",
+  "@pairButton": {
+    "description": "Home button that opens the device-pairing screen (RF-10.1)."
+  },
+  "pairTitle": "Vincular celular",
+  "@pairTitle": {
+    "description": "Title of the pairing screen that shows the QR."
+  },
+  "pairInstructions": "Mostre este código ao outro celular ou escaneie o código dele. Os dois celulares ficam vinculados.",
+  "@pairInstructions": {
+    "description": "Explains how the one-time pairing works (RF-10.1)."
+  },
+  "pairAlreadyPaired": "Este celular já está vinculado. Gerar um novo código substitui o vínculo anterior.",
+  "@pairAlreadyPaired": {
+    "description": "Shown when a pairing secret already exists."
+  },
+  "pairScanButton": "Escanear código",
+  "@pairScanButton": {
+    "description": "Button that opens the pairing-QR scanner."
+  },
+  "pairScanTitle": "Escanear código",
+  "@pairScanTitle": {
+    "description": "Title of the pairing-QR scanner screen."
+  },
+  "pairSuccess": "Celulares vinculados.",
+  "@pairSuccess": {
+    "description": "Shown after a pairing QR is scanned and the secret stored."
+  },
+  "pairError": "Código inválido. Verifique que é o código de vínculo do outro celular e tente de novo.",
+  "@pairError": {
+    "description": "Shown when a scanned code is not a valid pairing QR."
+  },
+  "pairTryAgain": "Tentar de novo",
+  "@pairTryAgain": {
+    "description": "Retry button in the pairing scanner."
+  },
+  "syncButton": "Sincronizar agora",
+  "@syncButton": {
+    "description": "Home button and action that starts a sync (RF-10.6)."
+  },
+  "syncTitle": "Sincronização",
+  "@syncTitle": {
+    "description": "Title of the sync screen."
+  },
+  "syncRunning": "Sincronizando…",
+  "@syncRunning": {
+    "description": "Shown while discovering, connecting and exchanging rows."
+  },
+  "syncDone": "Sincronizado: {pulled} recebidos, {pushed} enviados.",
+  "@syncDone": {
+    "description": "Shown when the exchange succeeds, with row counts.",
+    "placeholders": {
+      "pulled": { "type": "int" },
+      "pushed": { "type": "int" }
+    }
+  },
+  "syncNotFound": "Não encontrei o outro celular. Verifique que os dois estão na mesma wifi (redes de convidados podem isolar os aparelhos).",
+  "@syncNotFound": {
+    "description": "Shown when no peer is found; covers the guest-network case (RF-10.7)."
+  },
+  "syncNotPaired": "Vincule os dois celulares primeiro.",
+  "@syncNotPaired": {
+    "description": "Shown when this phone has no pairing secret yet."
+  },
+  "syncFailed": "Falha ao sincronizar com o outro celular.",
+  "@syncFailed": {
+    "description": "Shown when a peer was found but the secure exchange failed."
+  },
+  "backupButton": "Exportar backup",
+  "@backupButton": {
+    "description": "Home button and action that exports the encrypted backup (RF-11)."
+  },
+  "backupTitle": "Backup",
+  "@backupTitle": {
+    "description": "Title of the backup export screen."
+  },
+  "backupExplain": "Gera uma cópia do banco de dados (já criptografado) para você guardar ou compartilhar.",
+  "@backupExplain": {
+    "description": "Explains what the backup export does."
+  },
+  "backupKeyWarning": "Atenção: este backup só pode ser aberto neste celular. Se perder o aparelho, não é possível restaurá-lo.",
+  "@backupKeyWarning": {
+    "description": "Warns that the backup is encrypted with this device's key and cannot be restored elsewhere."
+  },
+  "backupDone": "Backup exportado.",
+  "@backupDone": {
+    "description": "Shown when the backup file was created and shared."
+  },
+  "backupError": "Falha ao exportar o backup.",
+  "@backupError": {
+    "description": "Shown when the backup export failed."
+  },
+  "commonCancel": "Cancelar",
+  "@commonCancel": { "description": "Generic Cancel button." },
+  "commonSave": "Salvar",
+  "@commonSave": { "description": "Generic Save button." },
+  "commonOk": "OK",
+  "@commonOk": { "description": "Generic OK button." },
+  "syncBusy": "Já está sincronizando…",
+  "@syncBusy": { "description": "Shown when a sync is skipped because one is already running." },
+  "configButton": "Configurações",
+  "@configButton": { "description": "Home entry that opens Settings." },
+  "configTitle": "Configurações",
+  "@configTitle": { "description": "Title of the Settings screen." },
+  "configDeviceSection": "Este celular",
+  "@configDeviceSection": { "description": "Section header for this device's name." },
+  "configEdit": "Editar",
+  "@configEdit": { "description": "Edit button." },
+  "configAiSection": "Modo IA",
+  "@configAiSection": { "description": "Section header for the AI mode and quota." },
+  "configDevicesSection": "Celulares vinculados",
+  "@configDevicesSection": { "description": "Section header for linked phones." },
+  "configNoPeers": "Nenhum celular vinculado ainda.",
+  "@configNoPeers": { "description": "Shown when no peer is linked yet." },
+  "configRename": "Renomear",
+  "@configRename": { "description": "Rename a linked phone." },
+  "configDataSection": "Dados",
+  "@configDataSection": { "description": "Section header for categories, rules and backup." },
+  "configNameDialogTitle": "Nome",
+  "@configNameDialogTitle": { "description": "Title of the rename dialog." },
+  "configNameLabel": "Nome",
+  "@configNameLabel": { "description": "Label of the name text field." },
+  "categoriesTitle": "Categorias",
+  "@categoriesTitle": { "description": "Title of the category management screen." },
+  "categoriesLoadError": "Falha ao carregar as categorias.",
+  "@categoriesLoadError": { "description": "Shown when the category list fails to load." },
+  "categoriesCreate": "Criar categoria",
+  "@categoriesCreate": { "description": "Create-category button." },
+  "categoriesName": "Nome",
+  "@categoriesName": { "description": "Category name field label." },
+  "categoriesNoParent": "Sem categoria-mãe",
+  "@categoriesNoParent": { "description": "Option for a top-level category (no parent)." },
+  "categoriesRename": "Renomear",
+  "@categoriesRename": { "description": "Rename a category." },
+  "categoriesDeactivate": "Desativar",
+  "@categoriesDeactivate": { "description": "Deactivate a category." },
+  "categoriesMerge": "Fundir",
+  "@categoriesMerge": { "description": "Merge a category into another." },
+  "categoriesMergeInto": "Fundir \"{name}\" em…",
+  "@categoriesMergeInto": {
+    "description": "Title of the merge dialog, naming the source category.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "categoriesSave": "Salvar",
+  "@categoriesSave": { "description": "Save button in the rename dialog." },
+  "rulesTitle": "Regras",
+  "@rulesTitle": { "description": "Title of the keyword-rules screen." },
+  "rulesLoadError": "Falha ao carregar as regras.",
+  "@rulesLoadError": { "description": "Shown when the rules fail to load." },
+  "rulesExplain": "Quando não há IA, estas palavras-chave sugerem a categoria.",
+  "@rulesExplain": { "description": "Explains what keyword rules do." },
+  "rulesCreate": "Criar regra",
+  "@rulesCreate": { "description": "Create-rule button." },
+  "rulesEmpty": "Nenhuma regra ainda.",
+  "@rulesEmpty": { "description": "Shown when there are no rules." },
+  "rulesDelete": "Excluir",
+  "@rulesDelete": { "description": "Delete a rule." },
+  "rulesKeyword": "Palavra-chave",
+  "@rulesKeyword": { "description": "Keyword field label." }
 }
