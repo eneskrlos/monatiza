@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:monatiza/app/home_placeholder_screen.dart';
+import 'package:monatiza/app/home_screen.dart';
 import 'package:monatiza/app/scaffold_with_nav_bar.dart';
 import 'package:monatiza/modules/categories/categories.dart';
 import 'package:monatiza/modules/manual_expenses/manual_expenses.dart';
@@ -29,7 +29,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) => const HomePlaceholderScreen(),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),

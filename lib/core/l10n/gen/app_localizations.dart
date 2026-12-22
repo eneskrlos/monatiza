@@ -103,6 +103,18 @@ abstract class AppLocalizations {
   /// **'Início'**
   String get homeTab;
 
+  /// Home label above the current-month spending total.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gasto em {month}'**
+  String homeSpentInMonth(String month);
+
+  /// Full Brazilian-Portuguese month name for a month number 1-12 (as a string).
+  ///
+  /// In pt, this message translates to:
+  /// **'{month, select, 1{janeiro} 2{fevereiro} 3{março} 4{abril} 5{maio} 6{junho} 7{julho} 8{agosto} 9{setembro} 10{outubro} 11{novembro} 12{dezembro} other{}}'**
+  String monthName(String month);
+
   /// Button on the lock screen to start authentication.
   ///
   /// In pt, this message translates to:

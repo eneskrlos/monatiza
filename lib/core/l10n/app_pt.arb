@@ -8,6 +8,24 @@
   "@homeTab": {
     "description": "Bottom navigation label for the home view."
   },
+  "homeSpentInMonth": "Gasto em {month}",
+  "@homeSpentInMonth": {
+    "description": "Home label above the current-month spending total.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthName": "{month, select, 1{janeiro} 2{fevereiro} 3{março} 4{abril} 5{maio} 6{junho} 7{julho} 8{agosto} 9{setembro} 10{outubro} 11{novembro} 12{dezembro} other{}}",
+  "@monthName": {
+    "description": "Full Brazilian-Portuguese month name for a month number 1-12 (as a string).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "lockUnlockButton": "Desbloquear",
   "@lockUnlockButton": {
     "description": "Button on the lock screen to start authentication."

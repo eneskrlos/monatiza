@@ -16,6 +16,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeTab => 'Início';
 
   @override
+  String homeSpentInMonth(String month) {
+    return 'Gasto em $month';
+  }
+
+  @override
+  String monthName(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'janeiro',
+      '2': 'fevereiro',
+      '3': 'março',
+      '4': 'abril',
+      '5': 'maio',
+      '6': 'junho',
+      '7': 'julho',
+      '8': 'agosto',
+      '9': 'setembro',
+      '10': 'outubro',
+      '11': 'novembro',
+      '12': 'dezembro',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get lockUnlockButton => 'Desbloquear';
 
   @override

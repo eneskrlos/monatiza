@@ -14,6 +14,10 @@ Widget _lockedApp() => ProviderScope(
       overrides: [
         authenticatorProvider
             .overrideWithValue(FakeAuthenticator(unlocks: false)),
+        // The home (behind the lock) reads the month total from a drift stream;
+        // stub it so the test does not open the real (encrypted) database.
+        categoryTotalsProvider
+            .overrideWith((ref, range) => const Stream<List<CategoryTotal>>.empty()),
       ],
       child: const MonatizaApp(),
     );
