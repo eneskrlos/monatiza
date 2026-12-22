@@ -1,0 +1,10 @@
+# Copiar los PNG a assets/icon/ y este archivo a la raíz del proyecto.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#FFC72C"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  # El dibujo ya respeta la zona segura; con el valor por defecto (16) saldría pequeño.
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/icon_monochrome.png"
