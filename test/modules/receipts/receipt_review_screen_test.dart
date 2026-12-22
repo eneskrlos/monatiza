@@ -80,8 +80,8 @@ Widget _harness(
     overrides: [
       activeCategoriesProvider.overrideWith((ref) async => categories),
       activeLeafCategoriesProvider.overrideWith((ref) async => leaves),
-      receiptPreparerProvider.overrideWithValue(
-        ReceiptPreparer(
+      receiptPreparerProvider.overrideWith(
+        (ref) async => ReceiptPreparer(
           catalog: ProductCatalogLookup(db),
           categoryRules: CategoryRuleLookup(db),
           categorizer: _UnusedCategorizer(),

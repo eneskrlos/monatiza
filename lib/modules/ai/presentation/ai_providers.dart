@@ -7,6 +7,7 @@ import 'package:monatiza/modules/ai/data/ai_usage_counter.dart';
 import 'package:monatiza/modules/ai/data/ai_usage_recorder.dart';
 import 'package:monatiza/modules/ai/data/firebase_ai_categorizer.dart';
 import 'package:monatiza/modules/ai/data/firebase_ai_receipt_reader.dart';
+import 'package:monatiza/modules/ai/data/recording_ai.dart';
 import 'package:monatiza/modules/ai/data/secure_ai_manual_switch.dart';
 import 'package:monatiza/modules/ai/domain/ai_categorizer.dart';
 import 'package:monatiza/modules/ai/domain/ai_exceptions.dart';
@@ -19,22 +20,41 @@ import 'package:monatiza/modules/ai/domain/ai_receipt_reader.dart';
 final firebaseReadyProvider = Provider<bool>((ref) => false);
 
 /// The AI categorizer. When Firebase is not ready, a stub that reports the
-/// AI as not configured (so callers fall back to the no-AI mode).
-final aiCategorizerProvider = Provider<AiCategorizer>((ref) {
+/// AI as not configured (so callers fall back to the no-AI mode). When ready,
+/// the Firebase one wrapped so every call is recorded in `ai_usage` (RF-05.2).
+final aiCategorizerProvider = FutureProvider<AiCategorizer>((ref) async {
   if (!ref.watch(firebaseReadyProvider)) {
     return const UnconfiguredAiCategorizer();
   }
-  return FirebaseAiCategorizer();
+  final recorder = await ref.watch(aiUsageRecorderProvider.future);
+  return RecordingAiCategorizer(
+    FirebaseAiCategorizer(),
+    recorder,
+    onRecorded: () => _refreshQuota(ref),
+  );
 });
 
 /// The AI receipt reader (photo path). When Firebase is not ready, a stub that
 /// reports the AI as not configured (so callers fall back to the no-AI mode).
-final aiReceiptReaderProvider = Provider<AiReceiptReader>((ref) {
+/// When ready, wrapped so every call is recorded in `ai_usage` (RF-05.2).
+final aiReceiptReaderProvider = FutureProvider<AiReceiptReader>((ref) async {
   if (!ref.watch(firebaseReadyProvider)) {
     return const UnconfiguredAiReceiptReader();
   }
-  return FirebaseAiReceiptReader();
+  final recorder = await ref.watch(aiUsageRecorderProvider.future);
+  return RecordingAiReceiptReader(
+    FirebaseAiReceiptReader(),
+    recorder,
+    onRecorded: () => _refreshQuota(ref),
+  );
 });
+
+/// Recomputes the quota counter and availability after a usage row is written,
+/// so the indicator and the automatic no-AI switch (RF-05.1/05.4) stay current.
+void _refreshQuota(Ref ref) {
+  ref.invalidate(aiUsageCounterProvider);
+  ref.invalidate(aiAvailabilityProvider);
+}
 
 /// Counts today's AI requests from `ai_usage` (RF-05.1).
 final aiUsageCounterProvider = Provider<AiUsageCounter>((ref) {

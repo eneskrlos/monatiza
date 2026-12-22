@@ -77,7 +77,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     try {
       final all = await ref.read(activeCategoriesProvider.future);
       final leaves = await ref.read(activeLeafCategoriesProvider.future);
-      final rows = await ref.read(receiptPreparerProvider).prepare(
+      final preparer = await ref.read(receiptPreparerProvider.future);
+      final rows = await preparer.prepare(
             draft: widget.args.draft,
             leafCategories: leaves,
             useAi: widget.args.useAi,
@@ -176,11 +177,16 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: FButton(
-            onPress: _submitting ? null : () => _confirm(l10n, rows),
-            child: Text(l10n.saveButton),
+        // SafeArea keeps the Salvar button above the system navigation/gesture
+        // bar (it was overlapping it on phones with gesture navigation).
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FButton(
+              onPress: _submitting ? null : () => _confirm(l10n, rows),
+              child: Text(l10n.saveButton),
+            ),
           ),
         ),
       ],
