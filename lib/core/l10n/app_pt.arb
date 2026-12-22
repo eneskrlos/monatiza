@@ -4,6 +4,10 @@
   "@appTitle": {
     "description": "Application title shown to the user."
   },
+  "homeTab": "Início",
+  "@homeTab": {
+    "description": "Bottom navigation label for the home view."
+  },
   "lockUnlockButton": "Desbloquear",
   "@lockUnlockButton": {
     "description": "Button on the lock screen to start authentication."

@@ -13,6 +13,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appTitle => 'Monatiza';
 
   @override
+  String get homeTab => 'Início';
+
+  @override
   String get lockUnlockButton => 'Desbloquear';
 
   @override

@@ -97,6 +97,12 @@ abstract class AppLocalizations {
   /// **'Monatiza'**
   String get appTitle;
 
+  /// Bottom navigation label for the home view.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início'**
+  String get homeTab;
+
   /// Button on the lock screen to start authentication.
   ///
   /// In pt, this message translates to:

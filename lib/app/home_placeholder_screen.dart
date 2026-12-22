@@ -41,18 +41,6 @@ class HomePlaceholderScreen extends ConsumerWidget {
               onPress: () => context.push('/foto-ticket'),
               child: Text(l10n.photoReceiptButton),
             ),
-            const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: () => context.push('/relatorios'),
-              child: Text(l10n.reportsButton),
-            ),
-            const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: () => context.push('/configuracao'),
-              child: Text(l10n.configButton),
-            ),
             const SizedBox(height: 32),
             SizedBox(
               width: 280,
