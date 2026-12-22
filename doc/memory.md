@@ -6,7 +6,7 @@ Decisiones confirmadas por Ernes, convenciones y puntos pendientes. Solo se agre
 
 | ID | Fecha | Decisión | Motivo |
 | --- | --- | --- | --- |
-| D-70 | 21/12/2026 | **Ícono de Monatiza "Banana y berenjena"**: fondo **#FFC72C** y monita **#3A1A5E**. Los archivos del ícono viven en **`assets/icon/`** (`icon.svg`, `icon.png`, `icon_foreground.png`, `icon_monochrome.png`, `play_store_512.png` y `flutter_launcher_icons.yaml`) | Elección de Ernes |
+| D-70 | 21/12/2026 | **Ícono de Monatiza "Banana y berenjena"**: fondo **#FFC72C** y monita **#3A1A5E**. Las imágenes del ícono viven en **`assets/icon/`** (`icon.svg`, `icon.png`, `icon_foreground.png`, `icon_monochrome.png`, `play_store_512.png`). **Aplicado en T-19 (22/12/2026)**: se movió `flutter_launcher_icons.yaml` de `assets/icon/` a la **raíz** del proyecto (junto a `pubspec.yaml`), sin cambiar valores, y se generó el ícono con `flutter_launcher_icons` 0.14.4 (autorizado solo en `dev_dependencies`; herramienta de build, no entra en el APK) con `adaptive_icon_foreground_inset: 0` para que no se corte. El ícono no deriva del color de la monita en el fondo: fondo amarillo + foreground + monochrome | Elección de Ernes; aplicado en T-19 |
 | D-01 | 17/12/2026 | País Brasil, moneda real (BRL), interfaz en portugués de Brasil | Contexto de uso |
 | D-02 | 17/12/2026 | Categorías iniciales y subcategorías de `plan.md` §7; numeración de Supermercado corregida (3.1–3.4) | Lista enviada por Ernes |
 | D-03 | 17/12/2026 | Gasto manual entra en el MVP | Hay pagos sin ticket (alquiler, luz, transporte) |

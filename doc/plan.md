@@ -36,6 +36,7 @@ App Android en Flutter, sin servidor ni nube, para que Ernes y su pareja registr
 | Estado | `flutter_riverpod` (Riverpod) | Gestión de estado |
 | Navegación | `go_router` | Rutas |
 | Pruebas | `flutter_test` | Unitarias y de widget |
+| Ícono | `flutter_launcher_icons` 0.14.4 (solo en `dev_dependencies`) | Generar el ícono de la app (launcher + adaptativo) desde `assets/icon/`; herramienta de build, no se incluye en la app (D-70, autorizado 21/12/2026) |
 
 Decidido el 18/12/2026: Riverpod para el estado, go_router para la navegación y nombres del código en inglés. Pendiente (preguntar en T-01): inyección de dependencias (P-05).
 
@@ -272,6 +273,7 @@ Cada tarea sigue el flujo de `CLAUDE.md`. Orden recomendado; no empezar una tare
 | T-16 | Exportar copia de seguridad (RF-11) | settings | T-02 | Se genera el archivo cifrado y se puede compartir |
 | T-17 | Configuración: modo sin IA, ver uso de la cuota, vincular celular | settings | T-11, T-13 | El secreto de emparejamiento queda en secure storage y nunca se muestra |
 | T-18 | Build del APK e instalación en los dos celulares | app | todas | APK firmado instalado y probado en ambos |
+| T-19 | Ícono propio de Monatiza ("Banana y berenjena") — retoma lo que D-68 dejó como tarea futura | app | T-18 | `flutter_launcher_icons` 0.14.4 (solo `dev_dependencies`) genera el ícono desde `assets/icon/` sin cambiar los valores del yaml; la monita se ve **completa, sin cortes**, en los dos celulares; APK release firmado con el mismo keystore e instalado **encima** de la app (sin desinstalar, conserva datos locales) |
 
 ## 10. Fuera del MVP
 
