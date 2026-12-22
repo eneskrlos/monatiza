@@ -207,10 +207,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reportsTitle => 'Relatórios';
 
   @override
-  String get reportsTabByCategory => 'Por categoria';
+  String get reportsTabByCategory => 'Categorias';
 
   @override
-  String get reportsTabMonthly => 'Evolução mensal';
+  String get reportsTabMonthly => 'Evolução';
 
   @override
   String get reportsTabDetail => 'Detalhe';
@@ -224,10 +224,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get reportsPreviousPeriod => 'Período anterior';
+  String get reportsPeriodTotal => 'Total do período';
 
   @override
-  String get reportsNextPeriod => 'Próximo período';
+  String get reportsPreviousPeriod => 'Mês anterior';
+
+  @override
+  String get reportsNextPeriod => 'Próximo mês';
+
+  @override
+  String monthYear(String month, String year) {
+    return '$month de $year';
+  }
 
   @override
   String get reportsPickRange => 'Escolher período';

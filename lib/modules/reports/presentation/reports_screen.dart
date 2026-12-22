@@ -1,16 +1,26 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:monatiza/app/brand_header.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/core/l10n/month_label.dart';
 import 'package:monatiza/core/money/money.dart';
+import 'package:monatiza/core/time/br_date.dart';
+import 'package:monatiza/core/ui/brand_colors.dart';
 import 'package:monatiza/modules/reports/domain/report_models.dart';
 import 'package:monatiza/modules/reports/presentation/reports_providers.dart';
 
+/// Supplies "now" for the period selectors, so the written month/year and the
+/// arrow navigation can be tested deterministically. Overridden in tests.
+final reportsClockProvider =
+    Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// Charts screen with the three RF-09 views: spending by category, monthly
 /// evolution and category detail. Sums come from reactive SQL (drift); colors
-/// adapt to the active light/dark theme.
+/// adapt to the active light/dark theme (T-20).
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
 
@@ -18,20 +28,31 @@ class ReportsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return FScaffold(
-      header: FHeader(title: Text(l10n.reportsTitle)),
-      child: FTabs(
+      childPad: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FTabEntry(
-            label: Text(l10n.reportsTabByCategory),
-            child: const _ByCategoryView(),
-          ),
-          FTabEntry(
-            label: Text(l10n.reportsTabMonthly),
-            child: const _MonthlyView(),
-          ),
-          FTabEntry(
-            label: Text(l10n.reportsTabDetail),
-            child: const _DetailView(),
+          BrandHeader(title: l10n.reportsTitle),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FTabs(
+                children: [
+                  FTabEntry(
+                    label: Text(l10n.reportsTabByCategory),
+                    child: const _ByCategoryView(),
+                  ),
+                  FTabEntry(
+                    label: Text(l10n.reportsTabMonthly),
+                    child: const _MonthlyView(),
+                  ),
+                  FTabEntry(
+                    label: Text(l10n.reportsTabDetail),
+                    child: const _DetailView(),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -39,20 +60,9 @@ class ReportsScreen extends StatelessWidget {
   }
 }
 
-/// A fixed, color-blind-friendly palette for chart series. The values read well
-/// on both the light and dark neutral themes.
-const List<Color> _seriesPalette = [
-  Color(0xFF2563EB),
-  Color(0xFF16A34A),
-  Color(0xFFF59E0B),
-  Color(0xFFDC2626),
-  Color(0xFF7C3AED),
-  Color(0xFF0891B2),
-  Color(0xFFDB2777),
-  Color(0xFF65A30D),
-];
-
-Color _seriesColor(int i) => _seriesPalette[i % _seriesPalette.length];
+/// The categorical color for series [i], from the theme (D-71).
+Color _seriesColor(BuildContext context, int i) =>
+    context.theme.colors.chartSeries.colorAt(i);
 
 String _monthKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
@@ -84,7 +94,7 @@ class _ByCategoryView extends ConsumerStatefulWidget {
 }
 
 class _ByCategoryViewState extends ConsumerState<_ByCategoryView> {
-  late DateTime _month = DateTime.now();
+  late DateTime _month = ref.read(reportsClockProvider)();
   DateRange? _customRange;
 
   DateRange get _range => _customRange ?? DateRange.month(_month);
@@ -107,9 +117,9 @@ class _ByCategoryViewState extends ConsumerState<_ByCategoryView> {
     }
   }
 
-  String get _periodLabel {
-    if (_customRange == null) return _monthKey(_month);
-    return '${BrDateShort.format(_range.start)} – ${BrDateShort.format(_range.end)}';
+  String _periodLabel(AppLocalizations l10n) {
+    if (_customRange == null) return monthYearLabel(l10n, _month);
+    return '${BrDate.formatDate(_range.start)} – ${BrDate.formatDate(_range.end)}';
   }
 
   @override
@@ -118,45 +128,23 @@ class _ByCategoryViewState extends ConsumerState<_ByCategoryView> {
     final async = ref.watch(categoryTotalsProvider(_range));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _PeriodBar(
-            label: _periodLabel,
+            label: _periodLabel(l10n),
             onPrev: _customRange == null ? () => _shiftMonth(-1) : null,
             onNext: _customRange == null ? () => _shiftMonth(1) : null,
-            trailing: FButton(
-              variant: FButtonVariant.outline,
-              onPress: _pickRange,
-              child: Text(l10n.reportsPickRange),
-            ),
+            onPick: _pickRange,
           ),
           const SizedBox(height: 16),
           async.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => _emptyMessage(context, l10n.reportsEmpty),
-            data: (totals) {
-              if (totals.isEmpty) {
-                return _emptyMessage(context, l10n.reportsEmpty);
-              }
-              final total =
-                  totals.fold<int>(0, (s, t) => s + t.totalCents);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.reportsTotalLabel(Money.formatBrl(total)),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: (totals.length * 44.0).clamp(120.0, 640.0),
-                    child: _CategoryBars(totals: totals),
-                  ),
-                ],
-              );
-            },
+            data: (totals) => totals.isEmpty
+                ? const _EmptyPeriod()
+                : _TotalsCard(totals: totals),
           ),
         ],
       ),
@@ -164,69 +152,152 @@ class _ByCategoryViewState extends ConsumerState<_ByCategoryView> {
   }
 }
 
-class _CategoryBars extends StatelessWidget {
-  const _CategoryBars({required this.totals});
+/// The "Total do período" card: the period total and one horizontal bar per
+/// category (highest first), with the name and amount written above each bar.
+/// The longest bar fills 100%; the others are proportional. A single color.
+class _TotalsCard extends StatelessWidget {
+  const _TotalsCard({required this.totals});
 
   final List<CategoryTotal> totals;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colors = context.theme.colors;
-    final maxCents =
-        totals.map((t) => t.totalCents).fold<int>(0, (a, b) => a > b ? a : b);
-    final maxY = (maxCents * 1.15).ceilToDouble();
+    final total = totals.fold<int>(0, (s, t) => s + t.totalCents);
+    final maxCents = totals.first.totalCents; // sorted highest first
 
-    return BarChart(
-      BarChartData(
-        rotationQuarterTurns: 1,
-        alignment: BarChartAlignment.spaceAround,
-        maxY: maxY == 0 ? 1 : maxY,
-        barTouchData: BarTouchData(enabled: false),
-        gridData: const FlGridData(show: false),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 120,
-              getTitlesWidget: (value, meta) {
-                final i = value.round();
-                if (i < 0 || i >= totals.length) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Text(
-                    totals[i].categoryName,
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(fontSize: 11, color: colors.foreground),
-                  ),
-                );
-              },
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.reportsPeriodTotal,
+            style: TextStyle(fontSize: 14, color: colors.mutedForeground),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            Money.formatBrl(total),
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: colors.foreground,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-        ),
-        barGroups: [
-          for (var i = 0; i < totals.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: totals[i].totalCents.toDouble(),
-                  color: colors.primary,
-                  width: 18,
-                  borderRadius: const BorderRadius.horizontal(
-                    right: Radius.circular(4),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 16),
+          for (final t in totals)
+            _CategoryBar(
+              name: t.categoryName,
+              cents: t.totalCents,
+              fraction: maxCents == 0 ? 0 : t.totalCents / maxCents,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One category row: the name and amount on top, a proportional horizontal bar
+/// below.
+class _CategoryBar extends StatelessWidget {
+  const _CategoryBar({
+    required this.name,
+    required this.cents,
+    required this.fraction,
+  });
+
+  final String name;
+  final int cents;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.theme.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(name, overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                Money.formatBrl(cents),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              height: 8,
+              color: colors.muted,
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: fraction.clamp(0.0, 1.0),
+                child: ColoredBox(color: colors.primary),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Empty-period state (view 1): the monkey in a yellow circle, the "no spending"
+/// message and a "Novo gasto" button.
+class _EmptyPeriod extends StatelessWidget {
+  const _EmptyPeriod();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.theme.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          Container(
+            width: 152,
+            height: 152,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.brand.monkeyCircle,
+              shape: BoxShape.circle,
+            ),
+            child: const Image(
+              image: AssetImage('assets/images/monita.png'),
+              width: 116,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.reportsEmpty,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: colors.mutedForeground),
+          ),
+          const SizedBox(height: 16),
+          FButton(
+            mainAxisSize: MainAxisSize.min,
+            prefix: const Icon(FLucideIcons.pencil, size: 20),
+            onPress: () => context.push('/novo-gasto'),
+            child: Text(l10n.newExpenseButton),
+          ),
         ],
       ),
     );
@@ -339,7 +410,8 @@ class _MonthlyViewState extends ConsumerState<_MonthlyView> {
     final plotted =
         ordered.where(selected.contains).toList(); // keep spend order
     final colorOf = <String, Color>{
-      for (var i = 0; i < ordered.length; i++) ordered[i]: _seriesColor(i),
+      for (var i = 0; i < ordered.length; i++)
+        ordered[i]: _seriesColor(context, i),
     };
 
     double maxY = 0;
@@ -513,7 +585,7 @@ class _DetailView extends ConsumerStatefulWidget {
 }
 
 class _DetailViewState extends ConsumerState<_DetailView> {
-  late DateTime _month = DateTime.now();
+  late DateTime _month = ref.read(reportsClockProvider)();
   String? _categoryId;
 
   DateRange get _range => DateRange.month(_month);
@@ -532,7 +604,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _PeriodBar(
-            label: _monthKey(_month),
+            label: monthYearLabel(l10n, _month),
             onPrev: () => _shiftMonth(-1),
             onNext: () => _shiftMonth(1),
           ),
@@ -672,18 +744,22 @@ class _ProductList extends ConsumerWidget {
 // Shared small widgets.
 // ---------------------------------------------------------------------------
 
+/// Period selector: previous-month arrow, the written month ("dezembro de
+/// 2026"), next-month arrow and, when [onPick] is given, a calendar button that
+/// opens the free date-range picker. The icon-only buttons carry accessibility
+/// labels.
 class _PeriodBar extends StatelessWidget {
   const _PeriodBar({
     required this.label,
     this.onPrev,
     this.onNext,
-    this.trailing,
+    this.onPick,
   });
 
   final String label;
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
-  final Widget? trailing;
+  final VoidCallback? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -693,21 +769,29 @@ class _PeriodBar extends StatelessWidget {
         FButton.icon(
           variant: FButtonVariant.ghost,
           onPress: onPrev,
-          child: const Icon(Icons.chevron_left),
+          semanticsLabel: l10n.reportsPreviousPeriod,
+          child: const Icon(FLucideIcons.chevronLeft),
         ),
         Expanded(
           child: Text(
             label,
             textAlign: TextAlign.center,
-            semanticsLabel: '${l10n.reportsTitle}: $label',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
         FButton.icon(
           variant: FButtonVariant.ghost,
           onPress: onNext,
-          child: const Icon(Icons.chevron_right),
+          semanticsLabel: l10n.reportsNextPeriod,
+          child: const Icon(FLucideIcons.chevronRight),
         ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        if (onPick != null)
+          FButton.icon(
+            variant: FButtonVariant.ghost,
+            onPress: onPick,
+            semanticsLabel: l10n.reportsPickRange,
+            child: const Icon(FLucideIcons.calendar),
+          ),
       ],
     );
   }
@@ -730,10 +814,4 @@ class _LegendDot extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Compact dd/mm date for the custom-range label (BR order).
-abstract final class BrDateShort {
-  static String format(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 }

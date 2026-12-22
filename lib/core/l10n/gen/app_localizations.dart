@@ -427,16 +427,16 @@ abstract class AppLocalizations {
   /// **'Relatórios'**
   String get reportsTitle;
 
-  /// Tab: spending by category (view 1).
+  /// Tab: spending by category (view 1). Single-line label.
   ///
   /// In pt, this message translates to:
-  /// **'Por categoria'**
+  /// **'Categorias'**
   String get reportsTabByCategory;
 
-  /// Tab: monthly evolution (view 2).
+  /// Tab: monthly evolution (view 2). Single-line label.
   ///
   /// In pt, this message translates to:
-  /// **'Evolução mensal'**
+  /// **'Evolução'**
   String get reportsTabMonthly;
 
   /// Tab: category detail (view 3).
@@ -457,17 +457,29 @@ abstract class AppLocalizations {
   /// **'Total: {amount}'**
   String reportsTotalLabel(String amount);
 
-  /// Button to move the month/range filter back.
+  /// Card label above the period total (view 1).
   ///
   /// In pt, this message translates to:
-  /// **'Período anterior'**
+  /// **'Total do período'**
+  String get reportsPeriodTotal;
+
+  /// Accessibility label for the previous-month arrow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mês anterior'**
   String get reportsPreviousPeriod;
 
-  /// Button to move the month/range filter forward.
+  /// Accessibility label for the next-month arrow.
   ///
   /// In pt, this message translates to:
-  /// **'Próximo período'**
+  /// **'Próximo mês'**
   String get reportsNextPeriod;
+
+  /// Written month and year, e.g. "dezembro de 2026".
+  ///
+  /// In pt, this message translates to:
+  /// **'{month} de {year}'**
+  String monthYear(String month, String year);
 
   /// Button that opens a free date-range picker (view 1).
   ///

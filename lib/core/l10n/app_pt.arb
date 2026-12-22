@@ -245,13 +245,13 @@
   "@reportsTitle": {
     "description": "Title of the charts screen."
   },
-  "reportsTabByCategory": "Por categoria",
+  "reportsTabByCategory": "Categorias",
   "@reportsTabByCategory": {
-    "description": "Tab: spending by category (view 1)."
+    "description": "Tab: spending by category (view 1). Single-line label."
   },
-  "reportsTabMonthly": "Evolução mensal",
+  "reportsTabMonthly": "Evolução",
   "@reportsTabMonthly": {
-    "description": "Tab: monthly evolution (view 2)."
+    "description": "Tab: monthly evolution (view 2). Single-line label."
   },
   "reportsTabDetail": "Detalhe",
   "@reportsTabDetail": {
@@ -268,13 +268,25 @@
       "amount": { "type": "String" }
     }
   },
-  "reportsPreviousPeriod": "Período anterior",
-  "@reportsPreviousPeriod": {
-    "description": "Button to move the month/range filter back."
+  "reportsPeriodTotal": "Total do período",
+  "@reportsPeriodTotal": {
+    "description": "Card label above the period total (view 1)."
   },
-  "reportsNextPeriod": "Próximo período",
+  "reportsPreviousPeriod": "Mês anterior",
+  "@reportsPreviousPeriod": {
+    "description": "Accessibility label for the previous-month arrow."
+  },
+  "reportsNextPeriod": "Próximo mês",
   "@reportsNextPeriod": {
-    "description": "Button to move the month/range filter forward."
+    "description": "Accessibility label for the next-month arrow."
+  },
+  "monthYear": "{month} de {year}",
+  "@monthYear": {
+    "description": "Written month and year, e.g. \"dezembro de 2026\".",
+    "placeholders": {
+      "month": { "type": "String" },
+      "year": { "type": "String" }
+    }
   },
   "reportsPickRange": "Escolher período",
   "@reportsPickRange": {
