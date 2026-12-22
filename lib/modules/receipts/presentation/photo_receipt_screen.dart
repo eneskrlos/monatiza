@@ -44,10 +44,11 @@ class _PhotoReceiptScreenState extends ConsumerState<PhotoReceiptScreen> {
         // AI mode: Gemini extracts the receipt and proposes categories (T-09).
         final bytes = await picked.readAsBytes();
         final leaves = await ref.read(activeLeafCategoriesProvider.future);
-        final result = await ref.read(photoReceiptReaderProvider).read(
-              bytes,
-              leafCategories: [for (final c in leaves) c.name],
-            );
+        final reader = await ref.read(photoReceiptReaderProvider.future);
+        final result = await reader.read(
+          bytes,
+          leafCategories: [for (final c in leaves) c.name],
+        );
         args = ReceiptReviewArgs(
           draft: result.draft,
           source: 'PHOTO',

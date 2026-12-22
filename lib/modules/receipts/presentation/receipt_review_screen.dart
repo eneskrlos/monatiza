@@ -77,7 +77,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     try {
       final all = await ref.read(activeCategoriesProvider.future);
       final leaves = await ref.read(activeLeafCategoriesProvider.future);
-      final rows = await ref.read(receiptPreparerProvider).prepare(
+      final preparer = await ref.read(receiptPreparerProvider.future);
+      final rows = await preparer.prepare(
             draft: widget.args.draft,
             leafCategories: leaves,
             useAi: widget.args.useAi,

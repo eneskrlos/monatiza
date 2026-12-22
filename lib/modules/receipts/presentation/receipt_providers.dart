@@ -34,10 +34,11 @@ final imageReducerProvider = Provider<ImageReducer>((ref) {
 });
 
 /// Reads a receipt from a photo: reduce image + AI extraction (T-09, RF-04).
-final photoReceiptReaderProvider = Provider<PhotoReceiptReader>((ref) {
+/// Async because the AI reader now records usage (needs the live HLC clock).
+final photoReceiptReaderProvider = FutureProvider<PhotoReceiptReader>((ref) async {
   return PhotoReceiptReader(
     reducer: ref.watch(imageReducerProvider),
-    aiReader: ref.watch(aiReceiptReaderProvider),
+    aiReader: await ref.watch(aiReceiptReaderProvider.future),
   );
 });
 
@@ -57,11 +58,12 @@ final mlKitReceiptReaderProvider = Provider<MlKitReceiptReader>((ref) {
 });
 
 /// Builds the review rows resolving each line's proposed category (T-10/T-11).
-final receiptPreparerProvider = Provider<ReceiptPreparer>((ref) {
+/// Async because the AI categorizer now records usage (needs the live HLC clock).
+final receiptPreparerProvider = FutureProvider<ReceiptPreparer>((ref) async {
   return ReceiptPreparer(
     catalog: ref.watch(productCatalogLookupProvider),
     categoryRules: ref.watch(categoryRuleLookupProvider),
-    categorizer: ref.watch(aiCategorizerProvider),
+    categorizer: await ref.watch(aiCategorizerProvider.future),
   );
 });
 
