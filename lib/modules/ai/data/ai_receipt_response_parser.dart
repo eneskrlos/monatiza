@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/ai/data/ai_prompt.dart' show reservedCategoryLabel;
 import 'package:monatiza/modules/ai/domain/ai_categorizer.dart' show AiUsage;
 import 'package:monatiza/modules/ai/domain/ai_exceptions.dart';
@@ -113,10 +112,91 @@ String? _nullableString(Object? value) {
   return null;
 }
 
-/// Ensures the emission date carries a timezone offset. The model returns
-/// `YYYY-MM-DDTHH:MM:SS` without one; we apply `-03:00` (D-32, decision #5).
 String _normalizeIssuedAt(Object? value) {
-  if (value is! String || value.trim().isEmpty) return '';
-  final iso = value.trim();
-  return BrDate.hasTimeZone(iso) ? iso : '$iso$_brOffset';
+  if (value is! String) return '';
+  return normalizeIssuedAt(value);
+}
+
+/// Normalizes the model's emission date to a parseable ISO 8601 string with a
+/// timezone offset, or returns `''` when it cannot be interpreted (T-22).
+///
+/// Accepts ISO (`YYYY-MM-DD`, with an optional `T`/space time and an optional
+/// zone) and Brazilian `dd/mm/aaaa` (with an optional `hh:mm[:ss]`). An
+/// ambiguous numeric date is read as `dd/mm/aaaa`; an impossible date (e.g.
+/// 31/02) and anything else yield `''` — the review screen then asks the user
+/// for the date, we never invent today's date. A date without a time becomes
+/// local midnight `-03:00` (D-32); an existing offset is kept.
+String normalizeIssuedAt(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return '';
+
+  final iso = RegExp(
+    r'^(\d{4})-(\d{2})-(\d{2})'
+    r'(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?'
+    r'\s*(Z|[+-]\d{2}:?\d{2})?$',
+  ).firstMatch(s);
+  if (iso != null) {
+    return _buildIssuedAt(
+      year: int.parse(iso.group(1)!),
+      month: int.parse(iso.group(2)!),
+      day: int.parse(iso.group(3)!),
+      hour: iso.group(4),
+      minute: iso.group(5),
+      second: iso.group(6),
+      zone: iso.group(7),
+    );
+  }
+
+  final br = RegExp(
+    r'^(\d{1,2})/(\d{1,2})/(\d{4})'
+    r'(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$',
+  ).firstMatch(s);
+  if (br != null) {
+    return _buildIssuedAt(
+      year: int.parse(br.group(3)!),
+      month: int.parse(br.group(2)!),
+      day: int.parse(br.group(1)!),
+      hour: br.group(4),
+      minute: br.group(5),
+      second: br.group(6),
+      zone: null,
+    );
+  }
+
+  return '';
+}
+
+String _buildIssuedAt({
+  required int year,
+  required int month,
+  required int day,
+  String? hour,
+  String? minute,
+  String? second,
+  String? zone,
+}) {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  // DateTime rolls impossible dates over (31/02 -> 03/03); reject those.
+  final date = DateTime(year, month, day);
+  if (date.year != year || date.month != month || date.day != day) return '';
+
+  final h = hour == null ? 0 : int.parse(hour);
+  final mi = minute == null ? 0 : int.parse(minute);
+  final se = second == null ? 0 : int.parse(second);
+  if (h > 23 || mi > 59 || se > 59) return '';
+
+  final zonePart = zone == null ? _brOffset : _normalizeZone(zone);
+  if (zonePart == null) return '';
+
+  String p(int n, [int width = 2]) => n.toString().padLeft(width, '0');
+  return '${p(year, 4)}-${p(month)}-${p(day)}'
+      'T${p(h)}:${p(mi)}:${p(se)}$zonePart';
+}
+
+/// Canonicalizes a timezone token to `Z` or `±HH:MM`; `null` if malformed.
+String? _normalizeZone(String zone) {
+  if (zone == 'Z') return 'Z';
+  final m = RegExp(r'^([+-])(\d{2}):?(\d{2})$').firstMatch(zone);
+  if (m == null) return null;
+  return '${m.group(1)}${m.group(2)}:${m.group(3)}';
 }

@@ -174,6 +174,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reviewDateInvalid => 'Data inválida. Não é possível salvar.';
 
   @override
+  String get reviewDateLabel => 'Data do ticket';
+
+  @override
+  String get reviewDateMissing => 'Informe a data do ticket.';
+
+  @override
+  String get reviewEditDate => 'Alterar data';
+
+  @override
+  String get reviewDateRequired => 'Informe a data do ticket para salvar.';
+
+  @override
+  String get reviewDateFuture =>
+      'A data do ticket é futura. Salvar mesmo assim?';
+
+  @override
   String get reviewDuplicate =>
       'Este ticket já foi salvo (mesma chave de acesso).';
 

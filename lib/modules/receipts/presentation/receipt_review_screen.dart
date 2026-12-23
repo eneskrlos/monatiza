@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/core/money/money.dart';
+import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/ai/ai.dart' show AiCategorySuggestion;
 import 'package:monatiza/modules/categories/categories.dart'
     show
@@ -64,11 +65,16 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   /// Select options (label name -> category id), leaves plus "Sem categoria".
   final Map<String, String> _options = {};
 
+  /// Emission date, editable on this screen (T-22). Starts from the draft; may
+  /// be empty when the AI could not read it (we never default to today).
+  late String _issuedAt;
+
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
+    _issuedAt = widget.args.draft.issuedAt;
     _load();
   }
 
@@ -119,6 +125,63 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     setState(() => _rows = AsyncValue.data(updated));
   }
 
+  /// The emission-date row: shows the date (or a "inform the date" hint when it
+  /// is empty) and a button to pick it (T-22).
+  Widget _dateRow(AppLocalizations l10n) {
+    String? display;
+    final current = _issuedAt.trim();
+    if (current.isNotEmpty) {
+      try {
+        display = BrDate.formatIsoDate(current);
+      } on FormatException {
+        display = null;
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              display == null
+                  ? l10n.reviewDateMissing
+                  : '${l10n.reviewDateLabel}: $display',
+            ),
+          ),
+          const SizedBox(width: 8),
+          FButton(
+            variant: FButtonVariant.outline,
+            mainAxisSize: MainAxisSize.min,
+            onPress: _pickDate,
+            child: Text(l10n.reviewEditDate),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    var initial = DateTime(now.year, now.month, now.day);
+    final match =
+        RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(_issuedAt.trim());
+    if (match != null) {
+      initial = DateTime(
+        int.parse(match[1]!),
+        int.parse(match[2]!),
+        int.parse(match[3]!),
+      );
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 5, 12, 31),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _issuedAt = issuedAtForEditedDay(_issuedAt, picked));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -163,6 +226,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
+              _dateRow(l10n),
               for (var i = 0; i < rows.length; i++) _itemRow(l10n, rows, i),
               const Divider(),
               Row(
@@ -295,7 +359,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       merchant: widget.args.draft.merchant,
       cnpj: widget.args.draft.cnpj,
       accessKey: widget.args.draft.accessKey,
-      issuedAt: widget.args.draft.issuedAt,
+      issuedAt: _issuedAt,
       paymentMethod: widget.args.draft.paymentMethod,
       totalCents: widget.args.draft.totalCents,
       items: rows,
@@ -303,15 +367,22 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
 
     final validation = ref.read(receiptValidatorProvider).validate(confirmed);
 
-    // Blocking: invalid date.
+    // Blocking: no date (AI could not read it) or an unparseable date.
+    if (_issuedAt.trim().isEmpty) {
+      await _alert(l10n, l10n.reviewDateRequired);
+      return;
+    }
     if (!validation.dateValid) {
       await _alert(l10n, l10n.reviewDateInvalid);
       return;
     }
 
-    // Warning: total / weighed-line mismatch.
+    // Warning: future date / total / weighed-line mismatch.
     if (validation.hasWarnings) {
       final parts = <String>[];
+      if (validation.dateInFuture) {
+        parts.add(l10n.reviewDateFuture);
+      }
       if (!validation.totalMatches) {
         parts.add(l10n.reviewTotalMismatch(
           Money.formatBrl(validation.lineSumCents),
@@ -392,4 +463,19 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     );
     return result ?? false;
   }
+}
+
+/// Builds the `issued_at` for a user-picked [day], keeping the time-of-day and
+/// offset of [existing] when it has one, or local midnight otherwise (T-22):
+/// editing only the day preserves the ticket's time if it had one.
+String issuedAtForEditedDay(String existing, DateTime day) {
+  final ymd = '${day.year.toString().padLeft(4, '0')}-'
+      '${day.month.toString().padLeft(2, '0')}-'
+      '${day.day.toString().padLeft(2, '0')}';
+  final tIndex = existing.indexOf('T');
+  if (tIndex == 10) {
+    // `YYYY-MM-DD` + `T` + time (+ offset): keep everything after the date.
+    return '$ymd${existing.substring(tIndex)}';
+  }
+  return BrDate.isoLocalMidnight(day);
 }

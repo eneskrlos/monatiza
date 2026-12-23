@@ -13,7 +13,7 @@ class ReceiptValidator {
   /// Allowed difference for a weighed line: ±R$ 0,01 (RF-02.4).
   final int weighedToleranceCents;
 
-  ReceiptValidation validate(ConfirmedReceipt receipt) {
+  ReceiptValidation validate(ConfirmedReceipt receipt, {DateTime? now}) {
     final sum =
         receipt.items.fold<int>(0, (acc, item) => acc + item.totalPriceCents);
 
@@ -29,6 +29,7 @@ class ReceiptValidator {
 
     return ReceiptValidation(
       dateValid: _isValidDate(receipt.issuedAt),
+      dateInFuture: _isFutureDate(receipt.issuedAt, now ?? DateTime.now()),
       totalMatches: sum == receipt.totalCents,
       lineSumCents: sum,
       weighedMismatchIndexes: weighedMismatches,
@@ -44,12 +45,24 @@ class ReceiptValidator {
       return false;
     }
   }
+
+  /// Whether the receipt's calendar day (as written, without converting the
+  /// offset) is after [now]'s day. Compared by day so a time earlier today does
+  /// not count as the future (T-22).
+  static bool _isFutureDate(String issuedAt, DateTime now) {
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(issuedAt.trim());
+    if (m == null) return false;
+    final day = DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+    final today = DateTime(now.year, now.month, now.day);
+    return day.isAfter(today);
+  }
 }
 
 /// Result of [ReceiptValidator.validate].
 class ReceiptValidation {
   const ReceiptValidation({
     required this.dateValid,
+    required this.dateInFuture,
     required this.totalMatches,
     required this.lineSumCents,
     required this.weighedMismatchIndexes,
@@ -57,6 +70,9 @@ class ReceiptValidation {
 
   /// The emission date parses (blocking when false).
   final bool dateValid;
+
+  /// The emission date is in the future (warning when true).
+  final bool dateInFuture;
 
   /// Sum of the line totals equals the receipt total (warning when false).
   final bool totalMatches;
@@ -72,5 +88,6 @@ class ReceiptValidation {
   bool get hasBlockingError => !dateValid;
 
   /// There is a non-blocking warning to confirm.
-  bool get hasWarnings => !totalMatches || weighedMismatchIndexes.isNotEmpty;
+  bool get hasWarnings =>
+      dateInFuture || !totalMatches || weighedMismatchIndexes.isNotEmpty;
 }
