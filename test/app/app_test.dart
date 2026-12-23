@@ -4,6 +4,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monatiza/app/app.dart';
 import 'package:monatiza/modules/app_lock/app_lock.dart';
+import 'package:monatiza/modules/reports/reports.dart'
+    show CategoryTotal, categoryTotalsProvider;
 
 import '../support/fake_authenticator.dart';
 
@@ -16,16 +18,23 @@ Brightness _appliedBrightness(WidgetTester tester) {
 Widget _app() => ProviderScope(
       overrides: [
         authenticatorProvider.overrideWithValue(FakeAuthenticator()),
+        // The home reads the month total from a drift stream; stub it so the
+        // test does not open the real (encrypted) database.
+        categoryTotalsProvider
+            .overrideWith((ref, range) => const Stream<List<CategoryTotal>>.empty()),
       ],
       child: const MonatizaApp(),
     );
 
 void main() {
-  testWidgets('boots and shows the app name once unlocked', (tester) async {
+  testWidgets('boots and shows the home monkey once unlocked', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    expect(find.text('Monatiza'), findsOneWidget);
+    // The home header shows the monkey (labelled "Monatiza") in place of the
+    // word; the lock screen that would carry the text is gone once unlocked.
+    expect(find.bySemanticsLabel('Monatiza'), findsOneWidget);
+    expect(find.text('Monatiza'), findsNothing);
   });
 
   testWidgets('Forui theme follows the system brightness', (tester) async {

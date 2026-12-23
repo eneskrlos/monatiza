@@ -4,6 +4,28 @@
   "@appTitle": {
     "description": "Application title shown to the user."
   },
+  "homeTab": "Início",
+  "@homeTab": {
+    "description": "Bottom navigation label for the home view."
+  },
+  "homeSpentInMonth": "Gasto em {month}",
+  "@homeSpentInMonth": {
+    "description": "Home label above the current-month spending total.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthName": "{month, select, 1{janeiro} 2{fevereiro} 3{março} 4{abril} 5{maio} 6{junho} 7{julho} 8{agosto} 9{setembro} 10{outubro} 11{novembro} 12{dezembro} other{}}",
+  "@monthName": {
+    "description": "Full Brazilian-Portuguese month name for a month number 1-12 (as a string).",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "lockUnlockButton": "Desbloquear",
   "@lockUnlockButton": {
     "description": "Button on the lock screen to start authentication."
@@ -223,13 +245,13 @@
   "@reportsTitle": {
     "description": "Title of the charts screen."
   },
-  "reportsTabByCategory": "Por categoria",
+  "reportsTabByCategory": "Categorias",
   "@reportsTabByCategory": {
-    "description": "Tab: spending by category (view 1)."
+    "description": "Tab: spending by category (view 1). Single-line label."
   },
-  "reportsTabMonthly": "Evolução mensal",
+  "reportsTabMonthly": "Evolução",
   "@reportsTabMonthly": {
-    "description": "Tab: monthly evolution (view 2)."
+    "description": "Tab: monthly evolution (view 2). Single-line label."
   },
   "reportsTabDetail": "Detalhe",
   "@reportsTabDetail": {
@@ -246,13 +268,25 @@
       "amount": { "type": "String" }
     }
   },
-  "reportsPreviousPeriod": "Período anterior",
-  "@reportsPreviousPeriod": {
-    "description": "Button to move the month/range filter back."
+  "reportsPeriodTotal": "Total do período",
+  "@reportsPeriodTotal": {
+    "description": "Card label above the period total (view 1)."
   },
-  "reportsNextPeriod": "Próximo período",
+  "reportsPreviousPeriod": "Mês anterior",
+  "@reportsPreviousPeriod": {
+    "description": "Accessibility label for the previous-month arrow."
+  },
+  "reportsNextPeriod": "Próximo mês",
   "@reportsNextPeriod": {
-    "description": "Button to move the month/range filter forward."
+    "description": "Accessibility label for the next-month arrow."
+  },
+  "monthYear": "{month} de {year}",
+  "@monthYear": {
+    "description": "Written month and year, e.g. \"dezembro de 2026\".",
+    "placeholders": {
+      "month": { "type": "String" },
+      "year": { "type": "String" }
+    }
   },
   "reportsPickRange": "Escolher período",
   "@reportsPickRange": {

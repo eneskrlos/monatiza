@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:monatiza/app/home_placeholder_screen.dart';
+import 'package:monatiza/app/home_screen.dart';
+import 'package:monatiza/app/scaffold_with_nav_bar.dart';
 import 'package:monatiza/modules/categories/categories.dart';
 import 'package:monatiza/modules/manual_expenses/manual_expenses.dart';
 import 'package:monatiza/modules/receipts/receipts.dart';
@@ -18,10 +19,40 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     routes: <RouteBase>[
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const HomePlaceholderScreen(),
+      // The three primary views live in a stateful shell with a bottom
+      // navigation bar (T-20). Each branch keeps its own navigation state.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            ScaffoldWithNavBar(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/relatorios',
+                builder: (context, state) => const ReportsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/configuracao',
+                builder: (context, state) => const ConfigScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
+      // Screens pushed over the shell: they cover the bottom bar, so it is not
+      // shown on any of them.
       GoRoute(
         path: '/novo-gasto',
         builder: (context, state) => const NewExpenseScreen(),
@@ -40,10 +71,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ReceiptReviewScreen(args: state.extra! as ReceiptReviewArgs),
       ),
       GoRoute(
-        path: '/relatorios',
-        builder: (context, state) => const ReportsScreen(),
-      ),
-      GoRoute(
         path: '/vincular-celular',
         builder: (context, state) => const PairDeviceScreen(),
         routes: [
@@ -60,10 +87,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/exportar-backup',
         builder: (context, state) => const BackupScreen(),
-      ),
-      GoRoute(
-        path: '/configuracao',
-        builder: (context, state) => const ConfigScreen(),
       ),
       GoRoute(
         path: '/categorias',
