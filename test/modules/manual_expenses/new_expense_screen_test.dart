@@ -29,7 +29,7 @@ Widget _harness(FakeManualExpenseRepository repo) {
   ];
   return ProviderScope(
     overrides: [
-      activeCategoriesProvider.overrideWith((ref) async => categories),
+      activeCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
       manualExpenseRepositoryProvider.overrideWith((ref) async => repo),
     ],
     child: MaterialApp(

@@ -290,4 +290,51 @@ void main() {
       );
     });
   });
+
+  group('reactive watches (T-23)', () {
+    test('watchActiveCategories re-emits when a category is created', () async {
+      await repo.seedInitialCategories();
+      final emissions = <List<String>>[];
+      final sub = repo
+          .watchActiveCategories()
+          .listen((list) => emissions.add(list.map((c) => c.name).toList()));
+
+      // First emission is the current state.
+      await pumpEventQueue();
+      expect(emissions.length, 1);
+      expect(emissions.last, isNot(contains('Nova')));
+
+      await repo.create(actorRole: admin, name: 'Nova');
+      await pumpEventQueue();
+
+      expect(emissions.length, greaterThanOrEqualTo(2));
+      expect(emissions.last, contains('Nova'));
+      await sub.cancel();
+    });
+
+    test('watchActiveLeafCategories drops a deactivated category', () async {
+      await repo.seedInitialCategories();
+      final created = await repo.create(actorRole: admin, name: 'Temporária');
+      final emissions = <List<String>>[];
+      final sub = repo
+          .watchActiveLeafCategories()
+          .listen((list) => emissions.add(list.map((c) => c.name).toList()));
+
+      await pumpEventQueue();
+      expect(emissions.last, contains('Temporária'));
+
+      await repo.deactivate(actorRole: admin, id: created.id);
+      await pumpEventQueue();
+
+      expect(emissions.last, isNot(contains('Temporária')));
+      await sub.cancel();
+    });
+
+    test('watchActiveLeafCategories never includes the reserved category',
+        () async {
+      await repo.seedInitialCategories();
+      final list = await repo.watchActiveLeafCategories().first;
+      expect(list.where((c) => c.id == reservedCategoryId), isEmpty);
+    });
+  });
 }

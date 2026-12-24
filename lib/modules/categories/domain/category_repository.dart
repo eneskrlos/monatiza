@@ -13,10 +13,19 @@ abstract interface class CategoryRepository {
   /// All active, non-deleted categories, parents before their subcategories.
   Future<List<Category>> activeCategories();
 
+  /// Reactive version of [activeCategories]: emits again whenever the stored
+  /// categories change (T-23), so the management list and the review dropdown
+  /// refresh on their own without a button.
+  Stream<List<Category>> watchActiveCategories();
+
   /// Active leaf categories (those without active subcategories), excluding the
   /// reserved `Sem categoria`. This is the list sent to the AI (RF-03.4 /
   /// RF-04.4); the parent is deduced in the app.
   Future<List<Category>> activeLeafCategories();
+
+  /// Reactive version of [activeLeafCategories] (T-23): emits again on every
+  /// change so the review dropdown reflects new/renamed/deactivated categories.
+  Stream<List<Category>> watchActiveLeafCategories();
 
   /// Creates a category (or subcategory when [parentId] is given) and returns
   /// it.

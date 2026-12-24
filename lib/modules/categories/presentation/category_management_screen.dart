@@ -224,7 +224,9 @@ class CategoryManagementScreen extends ConsumerWidget {
     );
   }
 
-  /// Runs a repository action, refreshes the list and shows any error.
+  /// Runs a repository action and shows any error. The list refreshes on its
+  /// own: [activeCategoriesProvider] is reactive (T-23), so the database change
+  /// re-emits and rebuilds this screen without an explicit invalidate.
   Future<void> _run(
     BuildContext context,
     WidgetRef ref,
@@ -233,7 +235,6 @@ class CategoryManagementScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     try {
       await action();
-      ref.invalidate(activeCategoriesProvider);
     } on CategoryException catch (e) {
       if (!context.mounted) return;
       await showDialog<void>(

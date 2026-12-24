@@ -43,27 +43,40 @@ class CategoryRepositoryDrift implements CategoryRepository {
     });
   }
 
-  @override
-  Future<List<Category>> activeCategories() async {
-    final query = _db.select(_db.categories)
-      ..where((t) => t.active.equals(true) & t.deleted.equals(false))
-      ..orderBy([
-        (t) => OrderingTerm(expression: t.parentId),
-        (t) => OrderingTerm(expression: t.name),
-      ]);
-    final rows = await query.get();
-    return rows.map(_toDomain).toList();
-  }
+  /// Builds the `active && !deleted` query, parents before subcategories.
+  SimpleSelectStatement<data.$CategoriesTable, data.Category> _activeQuery() =>
+      _db.select(_db.categories)
+        ..where((t) => t.active.equals(true) & t.deleted.equals(false))
+        ..orderBy([
+          (t) => OrderingTerm(expression: t.parentId),
+          (t) => OrderingTerm(expression: t.name),
+        ]);
 
-  @override
-  Future<List<Category>> activeLeafCategories() async {
-    final active = await activeCategories();
-    final parentIds =
-        active.map((c) => c.parentId).whereType<String>().toSet();
+  /// Keeps only the leaves (no active subcategory) and drops the reserved one.
+  static List<Category> _toLeaves(List<Category> active) {
+    final parentIds = active.map((c) => c.parentId).whereType<String>().toSet();
     return active
         .where((c) => c.id != reservedCategoryId && !parentIds.contains(c.id))
         .toList();
   }
+
+  @override
+  Future<List<Category>> activeCategories() async {
+    final rows = await _activeQuery().get();
+    return rows.map(_toDomain).toList();
+  }
+
+  @override
+  Stream<List<Category>> watchActiveCategories() =>
+      _activeQuery().watch().map((rows) => rows.map(_toDomain).toList());
+
+  @override
+  Future<List<Category>> activeLeafCategories() async =>
+      _toLeaves(await activeCategories());
+
+  @override
+  Stream<List<Category>> watchActiveLeafCategories() =>
+      watchActiveCategories().map(_toLeaves);
 
   @override
   Future<Category> create({
