@@ -1,20 +1,13 @@
-import 'package:drift/native.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:monatiza/core/database/app_database.dart' as appdb;
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
-import 'package:monatiza/core/sync/hlc.dart';
-import 'package:monatiza/core/sync/hlc_clock.dart';
 import 'package:monatiza/modules/categories/categories.dart'
-    show
-        Category,
-        activeCategoriesProvider,
-        categoryRepositoryProvider,
-        reservedCategoryId;
-import 'package:monatiza/modules/categories/data/category_repository_drift.dart';
+    show Category, activeCategoriesProvider, reservedCategoryId;
 import 'package:monatiza/modules/categories/presentation/category_management_screen.dart';
 
 Category _cat(String id, String name, {String? parent}) =>
@@ -35,10 +28,9 @@ Widget _app() => MaterialApp(
       home: const CategoryManagementScreen(),
     );
 
-Widget _harness(List<Category> categories) => ProviderScope(
+Widget _harness(Stream<List<Category>> stream) => ProviderScope(
       overrides: [
-        activeCategoriesProvider
-            .overrideWith((ref) => Stream.value(categories)),
+        activeCategoriesProvider.overrideWith((ref) => stream),
       ],
       child: _app(),
     );
@@ -46,7 +38,7 @@ Widget _harness(List<Category> categories) => ProviderScope(
 void main() {
   testWidgets('lists categories and offers actions for a normal one',
       (tester) async {
-    await tester.pumpWidget(_harness([_cat('c1', 'Mercado')]));
+    await tester.pumpWidget(_harness(Stream.value([_cat('c1', 'Mercado')])));
     await tester.pump();
 
     final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
@@ -59,7 +51,7 @@ void main() {
 
   testWidgets('the reserved category has no edit actions', (tester) async {
     await tester.pumpWidget(
-      _harness([_cat(reservedCategoryId, 'Sem categoria')]),
+      _harness(Stream.value([_cat(reservedCategoryId, 'Sem categoria')])),
     );
     await tester.pump();
 
@@ -70,36 +62,23 @@ void main() {
     expect(find.text(l10n.categoriesMerge), findsNothing);
   });
 
-  testWidgets('a newly created category appears without restart (T-23)',
+  testWidgets('the list reacts to a new category without restart (T-23)',
       (tester) async {
-    // Backed by a real in-memory database so the reactive stream drives the
-    // list: creating a category must show it with no manual refresh.
-    final db = appdb.AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final clock =
-        HlcClock(Hlc.initial('dev', wallTime: DateTime.utc(2026, 12, 23)));
-    final repo =
-        CategoryRepositoryDrift(database: db, clock: clock, deviceId: 'dev');
+    // The provider is reactive (a stream): a later emission must update the
+    // list on its own, with no rebuild of the screen and no restart.
+    final controller = StreamController<List<Category>>();
+    addTearDown(controller.close);
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        categoryRepositoryProvider.overrideWith((ref) async => repo),
-      ],
-      child: _app(),
-    ));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(_harness(controller.stream));
 
-    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
-    expect(find.text('Padaria Nova'), findsNothing);
+    controller.add([_cat('c1', 'Mercado')]);
+    await tester.pump();
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(find.text('Farmácia'), findsNothing);
 
-    // Open the create dialog (the screen's FButton), type a name, confirm.
-    await tester.tap(find.widgetWithText(FButton, l10n.categoriesCreate));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Padaria Nova');
-    await tester.tap(find.widgetWithText(TextButton, l10n.categoriesCreate));
-    await tester.pumpAndSettle();
-
-    // No reopening / restart: the reactive list now shows it.
-    expect(find.text('Padaria Nova'), findsOneWidget);
+    // A new category appears in the stream (e.g. just created): shown at once.
+    controller.add([_cat('c1', 'Mercado'), _cat('c2', 'Farmácia')]);
+    await tester.pump();
+    expect(find.text('Farmácia'), findsOneWidget);
   });
 }

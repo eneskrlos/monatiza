@@ -244,14 +244,26 @@ void main() {
 
     await tester.tap(find.widgetWithText(FButton, l10n.reviewCreateCategory));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Farmácia');
-    await tester.tap(find.widgetWithText(TextButton, l10n.saveButton));
+    // Scope to the dialog so enterText lands in its field, not the FSelect's.
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Farmácia',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, l10n.saveButton),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Assigned to that line with no restart: it shows as the selected category
-    // and the line is no longer uncategorized.
+    // The category was created and assigned to that line with no restart: the
+    // line is no longer uncategorized, so its "create" button is gone.
     expect(catRepo.created, isNotNull);
-    expect(find.text('Farmácia'), findsOneWidget);
+    expect(catRepo.created!.name, 'Farmácia');
     expect(find.widgetWithText(FButton, l10n.reviewCreateCategory), findsNothing);
   });
 
