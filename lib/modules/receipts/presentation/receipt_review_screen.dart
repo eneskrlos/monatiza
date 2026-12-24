@@ -9,6 +9,7 @@ import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/ai/ai.dart' show AiCategorySuggestion;
 import 'package:monatiza/modules/categories/categories.dart'
     show
+        Category,
         CategoryException,
         UserRole,
         activeCategoriesProvider,
@@ -62,8 +63,10 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   /// Loaded review rows (null while preparing, error if preparing failed).
   AsyncValue<List<ReceiptItemReview>>? _rows;
 
-  /// Select options (label name -> category id), leaves plus "Sem categoria".
-  final Map<String, String> _options = {};
+  /// Categories created from this screen during the review (name -> id). They
+  /// are merged into the reactive options so a just-created one is selectable
+  /// at once, without waiting for the database stream to re-emit (T-23).
+  final Map<String, String> _createdInSession = {};
 
   /// Emission date, editable on this screen (T-22). Starts from the draft; may
   /// be empty when the AI could not read it (we never default to today).
@@ -81,7 +84,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   Future<void> _load() async {
     setState(() => _rows = const AsyncValue.loading());
     try {
-      final all = await ref.read(activeCategoriesProvider.future);
+      // Snapshot of the leaves for the one-time initial categorization; the
+      // select options are derived reactively in build (T-23).
       final leaves = await ref.read(activeLeafCategoriesProvider.future);
       final preparer = await ref.read(receiptPreparerProvider.future);
       final rows = await preparer.prepare(
@@ -91,19 +95,29 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
             aiSuggestions: widget.args.suggestions,
           );
       if (!mounted) return;
-      _options
-        ..clear()
-        ..addEntries([for (final c in leaves) MapEntry(c.name, c.id)]);
-      // Ensure the reserved category is a selectable option.
-      final reserved = all.where((c) => c.id == reservedCategoryId);
-      if (reserved.isNotEmpty) {
-        _options[reserved.first.name] = reservedCategoryId;
-      }
       setState(() => _rows = AsyncValue.data(rows));
     } on Object catch (error, stack) {
       if (!mounted) return;
       setState(() => _rows = AsyncValue.error(error, stack));
     }
+  }
+
+  /// Builds the select options (label name -> category id) from the current
+  /// leaves plus the reserved "Sem categoria" and any category created from
+  /// this screen during the review (T-23).
+  Map<String, String> _buildOptions(
+    List<Category> leaves,
+    List<Category> all,
+  ) {
+    final options = <String, String>{
+      for (final c in leaves) c.name: c.id,
+    };
+    final reserved = all.where((c) => c.id == reservedCategoryId);
+    if (reserved.isNotEmpty) {
+      options[reserved.first.name] = reservedCategoryId;
+    }
+    options.addAll(_createdInSession);
+    return options;
   }
 
   /// Origin icon per item (RF-05.7): AI = sparkles, App = phone, User = pencil.
@@ -191,10 +205,16 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     final l10n = AppLocalizations.of(context)!;
     final rows = _rows;
 
+    // Reactive options: rebuilt whenever the categories change (T-23), so a new
+    // category appears in every row's dropdown without reopening the screen.
+    final leaves = ref.watch(activeLeafCategoriesProvider).asData?.value ?? const [];
+    final all = ref.watch(activeCategoriesProvider).asData?.value ?? const [];
+    final options = _buildOptions(leaves, all);
+
     return FScaffold(
       header: FHeader(title: Text(l10n.reviewTitle)),
       child: switch (rows) {
-        AsyncData(:final value) => _reviewView(l10n, value),
+        AsyncData(:final value) => _reviewView(l10n, value, options),
         AsyncError() => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -215,7 +235,11 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     );
   }
 
-  Widget _reviewView(AppLocalizations l10n, List<ReceiptItemReview> rows) {
+  Widget _reviewView(
+    AppLocalizations l10n,
+    List<ReceiptItemReview> rows,
+    Map<String, String> options,
+  ) {
     return Column(
       children: [
         Expanded(
@@ -231,7 +255,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                   ),
                 ),
               _dateRow(l10n),
-              for (var i = 0; i < rows.length; i++) _itemRow(l10n, rows, i),
+              for (var i = 0; i < rows.length; i++)
+                _itemRow(l10n, rows, i, options),
               const Divider(),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -265,6 +290,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     AppLocalizations l10n,
     List<ReceiptItemReview> rows,
     int index,
+    Map<String, String> options,
   ) {
     final item = rows[index];
     final uncategorized = item.categoryId == reservedCategoryId;
@@ -290,7 +316,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
           ),
           const SizedBox(height: 6),
           FSelect<String>(
-            items: _options,
+            items: options,
             hint: l10n.selectHint,
             control: FSelectControl<String>.lifted(
               value: item.categoryId,
@@ -344,8 +370,9 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       final repo = await ref.read(categoryRepositoryProvider.future);
       final created = await repo.create(actorRole: UserRole.admin, name: name);
       if (!mounted) return;
-      // Make it selectable and assign it to this line.
-      _options[created.name] = created.id;
+      // Make it selectable at once (merged into the reactive options) and
+      // assign it to this line (T-23).
+      _createdInSession[created.name] = created.id;
       _setCategory(index, created.id);
     } on CategoryException catch (error) {
       if (!mounted) return;

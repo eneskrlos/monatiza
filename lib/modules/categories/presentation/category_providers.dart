@@ -22,19 +22,22 @@ final categoryRepositoryProvider =
   );
 });
 
-/// The active categories (seeded on first read).
-final activeCategoriesProvider = FutureProvider<List<Category>>((ref) async {
+/// The active categories, reactive (T-23): seeded once, then re-emitted on
+/// every change so the management list and the review dropdown refresh on their
+/// own, without a button.
+final activeCategoriesProvider = StreamProvider<List<Category>>((ref) async* {
   final repo = await ref.watch(categoryRepositoryProvider.future);
   await repo.seedInitialCategories();
-  return repo.activeCategories();
+  yield* repo.watchActiveCategories();
 });
 
 /// The active leaf categories (excluding the reserved "Sem categoria"), the
-/// list sent to the AI (RF-03.4/RF-04.4).
-final activeLeafCategoriesProvider = FutureProvider<List<Category>>((ref) async {
+/// list sent to the AI (RF-03.4/RF-04.4), reactive (T-23).
+final activeLeafCategoriesProvider =
+    StreamProvider<List<Category>>((ref) async* {
   final repo = await ref.watch(categoryRepositoryProvider.future);
   await repo.seedInitialCategories();
-  return repo.activeLeafCategories();
+  yield* repo.watchActiveLeafCategories();
 });
 
 /// The keyword-rules repository (T-17, D-60), wired like [categoryRepositoryProvider].

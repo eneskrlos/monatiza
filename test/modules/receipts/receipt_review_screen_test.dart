@@ -43,6 +43,26 @@ class _FakeReceiptRepository implements ReceiptRepository {
   }
 }
 
+/// Minimal category repository for the review screen: only [create] is used
+/// (the "Criar categoria" button, T-23); it returns a category with a fixed id.
+class _FakeCategoryRepository implements CategoryRepository {
+  Category? created;
+
+  @override
+  Future<Category> create({
+    required UserRole actorRole,
+    required String name,
+    String? parentId,
+  }) async {
+    created = Category(id: 'new-$name', name: name, parentId: parentId, active: true);
+    return created!;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('not used in this test: ${invocation.memberName}');
+}
+
 ReceiptItemDraft _item(String description) => ReceiptItemDraft(
       description: description,
       quantity: 1,
@@ -54,8 +74,9 @@ ReceiptItemDraft _item(String description) => ReceiptItemDraft(
 Widget _harness(
   appdb.AppDatabase db,
   _FakeReceiptRepository repo,
-  ReceiptReviewArgs args,
-) {
+  ReceiptReviewArgs args, {
+  CategoryRepository? categoryRepo,
+}) {
   final categories = <Category>[
     const Category(id: 'cat1', name: 'Comida', parentId: null, active: true),
     const Category(id: 'cat2', name: 'Limpeza', parentId: null, active: true),
@@ -80,8 +101,8 @@ Widget _harness(
 
   return ProviderScope(
     overrides: [
-      activeCategoriesProvider.overrideWith((ref) async => categories),
-      activeLeafCategoriesProvider.overrideWith((ref) async => leaves),
+      activeCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
+      activeLeafCategoriesProvider.overrideWith((ref) => Stream.value(leaves)),
       receiptPreparerProvider.overrideWith(
         (ref) async => ReceiptPreparer(
           catalog: ProductCatalogLookup(db),
@@ -90,6 +111,8 @@ Widget _harness(
         ),
       ),
       receiptRepositoryProvider.overrideWith((ref) async => repo),
+      if (categoryRepo != null)
+        categoryRepositoryProvider.overrideWith((ref) async => categoryRepo),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -194,6 +217,54 @@ void main() {
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
+  });
+
+  testWidgets('a category created from the review is selectable at once (T-23)',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    final catRepo = _FakeCategoryRepository();
+    await tester.pumpWidget(_harness(
+      db,
+      repo,
+      photoArgs(const [
+        AiCategorySuggestion(index: 0, category: 'Comida'),
+        AiCategorySuggestion(index: 1, category: 'Sem categoria'),
+      ]),
+      categoryRepo: catRepo,
+    ));
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+
+    // The uncategorized line offers to create a category; "Farmácia" does not
+    // exist yet in the (static) category lists.
+    expect(find.widgetWithText(FButton, l10n.reviewCreateCategory),
+        findsOneWidget);
+    expect(find.text('Farmácia'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FButton, l10n.reviewCreateCategory));
+    await tester.pumpAndSettle();
+    // Scope to the dialog so enterText lands in its field, not the FSelect's.
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Farmácia',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, l10n.saveButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The category was created and assigned to that line with no restart: the
+    // line is no longer uncategorized, so its "create" button is gone.
+    expect(catRepo.created, isNotNull);
+    expect(catRepo.created!.name, 'Farmácia');
+    expect(find.widgetWithText(FButton, l10n.reviewCreateCategory), findsNothing);
   });
 
   testWidgets('shows the emission date read from the receipt', (tester) async {
