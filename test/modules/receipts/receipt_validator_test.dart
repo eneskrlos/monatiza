@@ -115,4 +115,43 @@ void main() {
     ));
     expect(v.dateValid, isFalse);
   });
+
+  test('a future date blocks saving (T-22)', () {
+    final v = validator.validate(
+      _receipt(
+        totalCents: 100,
+        issuedAt: '2026-12-25T10:00:00-03:00',
+        items: [_item(totalPriceCents: 100)],
+      ),
+      now: DateTime(2026, 12, 23),
+    );
+    expect(v.dateInFuture, isTrue);
+    expect(v.hasBlockingError, isTrue);
+    expect(v.hasWarnings, isFalse);
+  });
+
+  test('today is not in the future even with a later time of day (T-22)', () {
+    final v = validator.validate(
+      _receipt(
+        totalCents: 100,
+        issuedAt: '2026-12-23T23:00:00-03:00',
+        items: [_item(totalPriceCents: 100)],
+      ),
+      now: DateTime(2026, 12, 23, 8),
+    );
+    expect(v.dateInFuture, isFalse);
+    expect(v.hasWarnings, isFalse);
+  });
+
+  test('a past date is not in the future (T-22)', () {
+    final v = validator.validate(
+      _receipt(
+        totalCents: 100,
+        issuedAt: '2026-12-11T09:17:46-03:00',
+        items: [_item(totalPriceCents: 100)],
+      ),
+      now: DateTime(2026, 12, 23),
+    );
+    expect(v.dateInFuture, isFalse);
+  });
 }

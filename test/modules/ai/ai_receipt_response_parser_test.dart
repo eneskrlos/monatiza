@@ -67,6 +67,65 @@ void main() {
     expect(result.issuedAt, '2026-12-11T09:17:46-02:00');
   });
 
+  group('normalizeIssuedAt (T-22)', () {
+    test('a date-only ISO becomes local midnight with -03:00', () {
+      expect(normalizeIssuedAt('2026-12-11'), '2026-12-11T00:00:00-03:00');
+    });
+
+    test('a datetime without a zone gets -03:00', () {
+      expect(
+          normalizeIssuedAt('2026-12-11T09:17:46'), '2026-12-11T09:17:46-03:00');
+    });
+
+    test('a space between date and time is accepted', () {
+      expect(
+          normalizeIssuedAt('2026-12-11 09:17'), '2026-12-11T09:17:00-03:00');
+    });
+
+    test('a Brazilian dd/mm/aaaa date becomes ISO midnight', () {
+      expect(normalizeIssuedAt('11/12/2026'), '2026-12-11T00:00:00-03:00');
+    });
+
+    test('a Brazilian date with a time keeps the time', () {
+      expect(
+          normalizeIssuedAt('11/12/2026 09:17'), '2026-12-11T09:17:00-03:00');
+    });
+
+    test('an ambiguous numeric date is read as dd/mm/aaaa', () {
+      // 03/04/2026 -> day 3, month 4 (3 April), not 4 March.
+      expect(normalizeIssuedAt('03/04/2026'), '2026-04-03T00:00:00-03:00');
+    });
+
+    test('an impossible Brazilian date is empty (not rolled over)', () {
+      expect(normalizeIssuedAt('31/02/2026'), '');
+    });
+
+    test('an impossible ISO date is empty', () {
+      expect(normalizeIssuedAt('2026-02-31'), '');
+    });
+
+    test('unparseable text is empty', () {
+      expect(normalizeIssuedAt('ontem'), '');
+      expect(normalizeIssuedAt('  '), '');
+    });
+
+    test('keeps a Z (UTC) zone', () {
+      expect(normalizeIssuedAt('2026-12-11T09:17:46Z'), '2026-12-11T09:17:46Z');
+    });
+  });
+
+  test('a response with only a date (no time) parses and can be saved', () {
+    // Full flow (T-22): the model returns just the day; the receipt still has a
+    // valid, parseable issued_at (midnight) so the review screen can save it.
+    const json = '{"issued_at":"2026-12-11","total":1,"items":['
+        '{"description":"X","quantity":1,"unit":"UN","unit_price":1,'
+        '"total_price":1,"category":"Comida"}]}';
+    final result = parseReceiptExtraction(json, allowed, usage);
+    expect(result.issuedAt, '2026-12-11T00:00:00-03:00');
+    // Parseable (the old bug produced "2026-12-11-03:00", which threw here).
+    expect(() => DateTime.parse(result.issuedAt), returnsNormally);
+  });
+
   test('keeps a negative line (discount)', () {
     const json = '{"issued_at":"2026-01-01T00:00:00","total":-1.5,"items":['
         '{"description":"Desconto","quantity":1,"unit":"UN","unit_price":-1.5,'

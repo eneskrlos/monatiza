@@ -18,6 +18,8 @@ import 'package:monatiza/modules/receipts/data/category_rule_lookup.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
+import 'package:monatiza/modules/receipts/presentation/receipt_review_screen.dart'
+    show issuedAtForEditedDay;
 import 'package:monatiza/modules/receipts/receipts.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_repository.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
@@ -111,12 +113,15 @@ void main() {
   setUp(() => db = appdb.AppDatabase(NativeDatabase.memory()));
   tearDown(() => db.close());
 
-  ReceiptReviewArgs photoArgs(List<AiCategorySuggestion> suggestions) =>
+  ReceiptReviewArgs photoArgs(
+    List<AiCategorySuggestion> suggestions, {
+    String issuedAt = '2026-12-11T09:17:46-03:00',
+  }) =>
       ReceiptReviewArgs(
         draft: ReceiptDraft(
           items: [_item('Arroz'), _item('Sabão')],
           totalCents: 200,
-          issuedAt: '2026-12-11T09:17:46-03:00',
+          issuedAt: issuedAt,
           merchant: 'Loja',
         ),
         source: 'PHOTO',
@@ -124,6 +129,11 @@ void main() {
         suggestions: suggestions,
         useAi: true,
       );
+
+  const bothCategorized = [
+    AiCategorySuggestion(index: 0, category: 'Comida'),
+    AiCategorySuggestion(index: 1, category: 'Limpeza'),
+  ];
 
   testWidgets('renders the lines read from the receipt', (tester) async {
     final repo = _FakeReceiptRepository();
@@ -184,5 +194,84 @@ void main() {
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
+  });
+
+  testWidgets('shows the emission date read from the receipt', (tester) async {
+    await tester.pumpWidget(_harness(db, _FakeReceiptRepository(),
+        photoArgs(bothCategorized, issuedAt: '2026-12-11T00:00:00-03:00')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('11/12/2026'), findsOneWidget);
+  });
+
+  testWidgets('a response with only a date can be saved (T-22 full flow)',
+      (tester) async {
+    // The parser turns a date-only AI answer into midnight; saving must work.
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(db, repo,
+        photoArgs(bothCategorized, issuedAt: '2026-12-11T00:00:00-03:00')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, 1);
+    expect(repo.last!.issuedAt, '2026-12-11T00:00:00-03:00');
+  });
+
+  testWidgets('an empty date blocks saving and asks for it (T-22)',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(
+        _harness(db, repo, photoArgs(bothCategorized, issuedAt: '')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Informe a data do ticket.'), findsOneWidget);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Informe a data do ticket para salvar.'), findsOneWidget);
+    expect(repo.calls, 0);
+  });
+
+  testWidgets('a future date blocks saving (T-22)', (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(db, repo,
+        photoArgs(bothCategorized, issuedAt: '2099-01-01T10:00:00-03:00')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('futura'), findsOneWidget);
+    expect(repo.calls, 0);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 0);
+  });
+
+  group('issuedAtForEditedDay (T-22)', () {
+    test('keeps the time and offset of a dated receipt', () {
+      expect(
+        issuedAtForEditedDay(
+            '2026-12-11T09:17:46-03:00', DateTime(2026, 12, 25)),
+        '2026-12-25T09:17:46-03:00',
+      );
+    });
+
+    test('a date-only (midnight) stays at midnight when the day changes', () {
+      expect(
+        issuedAtForEditedDay(
+            '2026-12-11T00:00:00-03:00', DateTime(2026, 12, 25)),
+        '2026-12-25T00:00:00-03:00',
+      );
+    });
+
+    test('an empty date becomes local midnight for the picked day', () {
+      final result = issuedAtForEditedDay('', DateTime(2026, 12, 25));
+      expect(result, startsWith('2026-12-25T00:00:00'));
+      expect(() => DateTime.parse(result), returnsNormally);
+    });
   });
 }

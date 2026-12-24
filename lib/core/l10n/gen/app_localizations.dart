@@ -367,6 +367,36 @@ abstract class AppLocalizations {
   /// **'Data inválida. Não é possível salvar.'**
   String get reviewDateInvalid;
 
+  /// Label before the receipt emission date on the review screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data do ticket'**
+  String get reviewDateLabel;
+
+  /// Placeholder shown when the receipt has no emission date yet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe a data do ticket.'**
+  String get reviewDateMissing;
+
+  /// Button that opens the date picker to edit the emission date.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar data'**
+  String get reviewEditDate;
+
+  /// Blocking message when the user tries to save with no date.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe a data do ticket para salvar.'**
+  String get reviewDateRequired;
+
+  /// Blocking error when the emission date is in the future (T-22).
+  ///
+  /// In pt, this message translates to:
+  /// **'A data do ticket não pode ser futura. Corrija a data para salvar.'**
+  String get reviewDateFuture;
+
   /// Shown when the access key already exists (RF-02.4).
   ///
   /// In pt, this message translates to:
