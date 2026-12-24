@@ -4,9 +4,9 @@ import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
 /// Pure validation of a reviewed receipt before saving (RF-02.4). The duplicate
 /// `access_key` check needs the database, so it lives in the repository.
 ///
-/// An invalid date is a blocking error; a total mismatch and a weighed-line
-/// mismatch are warnings the user may confirm past (decision T-10 #2), because
-/// SEFAZ/AI data can be imperfect.
+/// An invalid date and a future date are blocking errors; a total mismatch and
+/// a weighed-line mismatch are warnings the user may confirm past (decision
+/// T-10 #2), because SEFAZ/AI data can be imperfect.
 class ReceiptValidator {
   const ReceiptValidator({this.weighedToleranceCents = 1});
 
@@ -47,8 +47,8 @@ class ReceiptValidator {
   }
 
   /// Whether the receipt's calendar day (as written, without converting the
-  /// offset) is after [now]'s day. Compared by day so a time earlier today does
-  /// not count as the future (T-22).
+  /// offset) is after [now]'s day. Compared by day so a time later today does
+  /// not count as the future; blocks saving when true (T-22).
   static bool _isFutureDate(String issuedAt, DateTime now) {
     final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(issuedAt.trim());
     if (m == null) return false;
@@ -71,7 +71,8 @@ class ReceiptValidation {
   /// The emission date parses (blocking when false).
   final bool dateValid;
 
-  /// The emission date is in the future (warning when true).
+  /// The emission date is in the future (blocking when true): the receipt date
+  /// must be today or earlier (T-22).
   final bool dateInFuture;
 
   /// Sum of the line totals equals the receipt total (warning when false).
@@ -84,10 +85,9 @@ class ReceiptValidation {
   /// the tolerance (warning).
   final List<int> weighedMismatchIndexes;
 
-  /// Saving is blocked only by a bad date.
-  bool get hasBlockingError => !dateValid;
+  /// Saving is blocked by a bad date or a future date.
+  bool get hasBlockingError => !dateValid || dateInFuture;
 
   /// There is a non-blocking warning to confirm.
-  bool get hasWarnings =>
-      dateInFuture || !totalMatches || weighedMismatchIndexes.isNotEmpty;
+  bool get hasWarnings => !totalMatches || weighedMismatchIndexes.isNotEmpty;
 }

@@ -172,11 +172,15 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
         int.parse(match[3]!),
       );
     }
+    final today = DateTime(now.year, now.month, now.day);
+    // The receipt date cannot be in the future (T-22): cap the picker at today
+    // and clamp an initial date that sits ahead of it.
+    if (initial.isAfter(today)) initial = today;
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5, 12, 31),
+      lastDate: today,
     );
     if (picked == null || !mounted) return;
     setState(() => _issuedAt = issuedAtForEditedDay(_issuedAt, picked));
@@ -367,7 +371,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
 
     final validation = ref.read(receiptValidatorProvider).validate(confirmed);
 
-    // Blocking: no date (AI could not read it) or an unparseable date.
+    // Blocking: no date (AI could not read it), an unparseable date, or a
+    // future date (the receipt date must be today or earlier, T-22).
     if (_issuedAt.trim().isEmpty) {
       await _alert(l10n, l10n.reviewDateRequired);
       return;
@@ -376,13 +381,14 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       await _alert(l10n, l10n.reviewDateInvalid);
       return;
     }
+    if (validation.dateInFuture) {
+      await _alert(l10n, l10n.reviewDateFuture);
+      return;
+    }
 
-    // Warning: future date / total / weighed-line mismatch.
+    // Warning: total / weighed-line mismatch.
     if (validation.hasWarnings) {
       final parts = <String>[];
-      if (validation.dateInFuture) {
-        parts.add(l10n.reviewDateFuture);
-      }
       if (!validation.totalMatches) {
         parts.add(l10n.reviewTotalMismatch(
           Money.formatBrl(validation.lineSumCents),

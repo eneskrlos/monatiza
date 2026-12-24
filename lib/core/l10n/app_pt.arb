@@ -217,9 +217,9 @@
   "@reviewDateRequired": {
     "description": "Blocking message when the user tries to save with no date."
   },
-  "reviewDateFuture": "A data do ticket é futura. Salvar mesmo assim?",
+  "reviewDateFuture": "A data do ticket não pode ser futura. Corrija a data para salvar.",
   "@reviewDateFuture": {
-    "description": "Warning when the emission date is in the future (T-22)."
+    "description": "Blocking error when the emission date is in the future (T-22)."
   },
   "reviewDuplicate": "Este ticket já foi salvo (mesma chave de acesso).",
   "@reviewDuplicate": {

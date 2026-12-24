@@ -391,10 +391,10 @@ abstract class AppLocalizations {
   /// **'Informe a data do ticket para salvar.'**
   String get reviewDateRequired;
 
-  /// Warning when the emission date is in the future (T-22).
+  /// Blocking error when the emission date is in the future (T-22).
   ///
   /// In pt, this message translates to:
-  /// **'A data do ticket é futura. Salvar mesmo assim?'**
+  /// **'A data do ticket não pode ser futura. Corrija a data para salvar.'**
   String get reviewDateFuture;
 
   /// Shown when the access key already exists (RF-02.4).

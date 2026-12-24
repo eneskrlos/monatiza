@@ -235,7 +235,7 @@ void main() {
     expect(repo.calls, 0);
   });
 
-  testWidgets('a future date warns before saving (T-22)', (tester) async {
+  testWidgets('a future date blocks saving (T-22)', (tester) async {
     final repo = _FakeReceiptRepository();
     await tester.pumpWidget(_harness(db, repo,
         photoArgs(bothCategorized, issuedAt: '2099-01-01T10:00:00-03:00')));
@@ -245,7 +245,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('futura'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    expect(repo.calls, 0);
+    await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
   });

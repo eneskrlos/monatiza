@@ -116,7 +116,7 @@ void main() {
     expect(v.dateValid, isFalse);
   });
 
-  test('a future date is a warning, not blocking (T-22)', () {
+  test('a future date blocks saving (T-22)', () {
     final v = validator.validate(
       _receipt(
         totalCents: 100,
@@ -126,8 +126,8 @@ void main() {
       now: DateTime(2026, 12, 23),
     );
     expect(v.dateInFuture, isTrue);
-    expect(v.hasBlockingError, isFalse);
-    expect(v.hasWarnings, isTrue);
+    expect(v.hasBlockingError, isTrue);
+    expect(v.hasWarnings, isFalse);
   });
 
   test('today is not in the future even with a later time of day (T-22)', () {

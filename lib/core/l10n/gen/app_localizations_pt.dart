@@ -187,7 +187,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reviewDateFuture =>
-      'A data do ticket é futura. Salvar mesmo assim?';
+      'A data do ticket não pode ser futura. Corrija a data para salvar.';
 
   @override
   String get reviewDuplicate =>
