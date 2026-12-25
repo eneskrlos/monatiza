@@ -28,7 +28,12 @@ class CategoryManagementScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(child: Text(l10n.categoriesLoadError)),
         data: (list) => ListView(
-          padding: const EdgeInsets.all(16),
+          // Pushed screen (no bottom bar): add the system navigation/gesture
+          // inset to the bottom padding so the last row is not hidden behind it.
+          // A ListView drops the automatic inset when it is given explicit
+          // padding, so we add it back once (no fixed number, no double count).
+          padding: const EdgeInsets.all(16)
+              .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
           children: [
             FButton(
               onPress: () => _createDialog(context, ref, l10n, list),
@@ -54,29 +59,47 @@ class CategoryManagementScreen extends ConsumerWidget {
       padding: EdgeInsets.only(left: c.isTopLevel ? 0 : 20, bottom: 4),
       child: Row(
         children: [
-          Expanded(child: Text(c.name)),
-          if (!reserved) ...[
-            FButton(
-              variant: FButtonVariant.ghost,
-              onPress: () => _renameDialog(context, ref, l10n, c),
-              child: Text(l10n.categoriesRename),
+          // The name takes the whole row on one line; the three actions moved
+          // into a "⋮" menu so long names are not squeezed/wrapped and the row
+          // never overflows at narrow widths or large system font (T-20).
+          Expanded(
+            child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          if (!reserved)
+            PopupMenuButton<_RowAction>(
+              icon: const Icon(FLucideIcons.ellipsisVertical),
+              tooltip: l10n.categoriesActions,
+              onSelected: (action) {
+                switch (action) {
+                  case _RowAction.rename:
+                    _renameDialog(context, ref, l10n, c);
+                  case _RowAction.deactivate:
+                    _run(
+                      context,
+                      ref,
+                      () async =>
+                          (await ref.read(categoryRepositoryProvider.future))
+                              .deactivate(actorRole: _actor, id: c.id),
+                    );
+                  case _RowAction.merge:
+                    _mergeDialog(context, ref, l10n, all, c);
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _RowAction.rename,
+                  child: Text(l10n.categoriesRename),
+                ),
+                PopupMenuItem(
+                  value: _RowAction.deactivate,
+                  child: Text(l10n.categoriesDeactivate),
+                ),
+                PopupMenuItem(
+                  value: _RowAction.merge,
+                  child: Text(l10n.categoriesMerge),
+                ),
+              ],
             ),
-            FButton(
-              variant: FButtonVariant.ghost,
-              onPress: () => _run(
-                context,
-                ref,
-                () async => (await ref.read(categoryRepositoryProvider.future))
-                    .deactivate(actorRole: _actor, id: c.id),
-              ),
-              child: Text(l10n.categoriesDeactivate),
-            ),
-            FButton(
-              variant: FButtonVariant.ghost,
-              onPress: () => _mergeDialog(context, ref, l10n, all, c),
-              child: Text(l10n.categoriesMerge),
-            ),
-          ],
         ],
       ),
     );
@@ -252,3 +275,6 @@ class CategoryManagementScreen extends ConsumerWidget {
     }
   }
 }
+
+/// The per-row actions shown in the "⋮" menu (T-20).
+enum _RowAction { rename, deactivate, merge }

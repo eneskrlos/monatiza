@@ -44,6 +44,13 @@ class ScaffoldWithNavBar extends StatelessWidget {
       child: FScaffold(
         childPad: false,
         footer: FBottomNavigationBar(
+          // Respect the system navigation/gesture bar (edge-to-edge, targetSdk
+          // 36): the card background still reaches the bottom edge, but the
+          // icons and labels are lifted above the system inset so the names are
+          // not clipped (obs. 8). The inset is taken from the system once, via
+          // SafeArea — FBottomNavigationBar sets its extra bottom padding to 0
+          // when safeAreaBottom is true, so it is never double-counted.
+          safeAreaBottom: true,
           index: current,
           onChange: (index) => navigationShell.goBranch(
             index,

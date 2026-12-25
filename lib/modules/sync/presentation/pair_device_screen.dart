@@ -22,7 +22,11 @@ class PairDeviceScreen extends ConsumerWidget {
     return FScaffold(
       header: FHeader(title: Text(l10n.pairTitle)),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        // Pushed screen (no bottom bar): a SingleChildScrollView never adds the
+        // system inset on its own, so add it once to the bottom padding to keep
+        // the content clear of the navigation/gesture bar.
+        padding: const EdgeInsets.all(24)
+            .copyWith(bottom: 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

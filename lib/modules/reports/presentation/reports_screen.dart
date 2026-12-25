@@ -37,6 +37,11 @@ class ReportsScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: 12),
               child: FTabs(
+                // Give each tab's content a bounded viewport so its
+                // SingleChildScrollView actually scrolls (and swiping between
+                // tabs works). Without this, FTabs sizes the content to its
+                // intrinsic height and the overflow is clipped under the bar.
+                expands: true,
                 children: [
                   FTabEntry(
                     label: Text(l10n.reportsTabByCategory),

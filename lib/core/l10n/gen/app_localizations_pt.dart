@@ -422,6 +422,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get categoriesMerge => 'Fundir';
 
   @override
+  String get categoriesActions => 'Ações';
+
+  @override
   String categoriesMergeInto(String name) {
     return 'Fundir \"$name\" em…';
   }

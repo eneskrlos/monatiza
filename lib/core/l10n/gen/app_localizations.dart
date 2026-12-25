@@ -811,6 +811,12 @@ abstract class AppLocalizations {
   /// **'Fundir'**
   String get categoriesMerge;
 
+  /// Tooltip/label of the per-row actions menu (the '⋮' button).
+  ///
+  /// In pt, this message translates to:
+  /// **'Ações'**
+  String get categoriesActions;
+
   /// Title of the merge dialog, naming the source category.
   ///
   /// In pt, this message translates to:
