@@ -58,7 +58,12 @@ class _NewExpenseScreenState extends ConsumerState<NewExpenseScreen> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        // Pushed screen (no bottom bar): add the system inset to the bottom
+        // padding so the "Salvar" button at the end is not hidden behind the
+        // navigation/gesture bar (added once; a ListView with explicit padding
+        // drops the automatic inset).
+        padding: const EdgeInsets.all(16)
+            .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
         children: [
           FTextFormField(
             key: const Key('field_description'),

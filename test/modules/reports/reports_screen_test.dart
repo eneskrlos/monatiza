@@ -134,8 +134,7 @@ void main() {
 
     final l10n = await _l10n();
     await tester.tap(find.text(l10n.reportsTabDetail));
-    await tester.pump(); // switch tab
-    await tester.pump(); // let the detail streams emit
+    await tester.pumpAndSettle(); // tab-switch animation + detail streams emit
 
     // The category chooser shows the first category's name (plain text).
     expect(find.text('Comida'), findsWidgets);

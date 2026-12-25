@@ -26,7 +26,10 @@ class CategoryRulesScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(child: Text(l10n.rulesLoadError)),
         data: (list) => ListView(
-          padding: const EdgeInsets.all(16),
+          // Pushed screen (no bottom bar): add the system inset once so the
+          // last rule is not hidden behind the navigation/gesture bar.
+          padding: const EdgeInsets.all(16)
+              .copyWith(bottom: 16 + MediaQuery.paddingOf(context).bottom),
           children: [
             Text(l10n.rulesExplain),
             const SizedBox(height: 12),

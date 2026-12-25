@@ -472,6 +472,10 @@
   "@categoriesDeactivate": { "description": "Deactivate a category." },
   "categoriesMerge": "Fundir",
   "@categoriesMerge": { "description": "Merge a category into another." },
+  "categoriesActions": "Ações",
+  "@categoriesActions": {
+    "description": "Tooltip/label of the per-row actions menu (the '⋮' button)."
+  },
   "categoriesMergeInto": "Fundir \"{name}\" em…",
   "@categoriesMergeInto": {
     "description": "Title of the merge dialog, naming the source category.",
