@@ -34,6 +34,18 @@
   "@lockReason": {
     "description": "Reason shown in the system biometric/credential prompt."
   },
+  "lockBiometricTitle": "Desbloquear",
+  "@lockBiometricTitle": {
+    "description": "Title of the Android system biometric/credential prompt (max 60 chars)."
+  },
+  "lockBiometricHint": "Biometria ou bloqueio de tela",
+  "@lockBiometricHint": {
+    "description": "Hint in the Android system biometric/credential prompt (max 60 chars)."
+  },
+  "lockCancel": "Cancelar",
+  "@lockCancel": {
+    "description": "Cancel button in the Android system biometric/credential prompt (max 30 chars)."
+  },
   "lockError": "Não foi possível desbloquear. Tente novamente.",
   "@lockError": {
     "description": "Shown when authentication failed."

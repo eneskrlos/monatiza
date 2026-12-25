@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/modules/app_lock/domain/authenticator.dart';
 import 'package:monatiza/modules/app_lock/presentation/app_lock_controller.dart';
 import 'package:monatiza/modules/app_lock/presentation/lock_screen.dart';
 
@@ -51,8 +52,14 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   void _tryAuthenticate() {
     if (!mounted) return;
     if (ref.read(appLockControllerProvider) != AppLockStatus.locked) return;
-    final reason = AppLocalizations.of(context)!.lockReason;
-    ref.read(appLockControllerProvider.notifier).authenticate(reason);
+    final l10n = AppLocalizations.of(context)!;
+    final messages = PromptMessages(
+      reason: l10n.lockReason,
+      title: l10n.lockBiometricTitle,
+      hint: l10n.lockBiometricHint,
+      cancel: l10n.lockCancel,
+    );
+    ref.read(appLockControllerProvider.notifier).authenticate(messages);
   }
 
   @override
