@@ -12,12 +12,16 @@ class FakeAuthenticator implements Authenticator {
 
   int authenticateCalls = 0;
 
+  /// The messages passed to the last [authenticate] call, for assertions.
+  PromptMessages? lastMessages;
+
   @override
   Future<bool> canAuthenticate() async => supported;
 
   @override
-  Future<bool> authenticate(String localizedReason) async {
+  Future<bool> authenticate(PromptMessages messages) async {
     authenticateCalls++;
+    lastMessages = messages;
     return unlocks;
   }
 }

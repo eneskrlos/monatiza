@@ -41,10 +41,10 @@ class AppLockController extends Notifier<AppLockStatus> {
     }
   }
 
-  /// Attempts to unlock. [localizedReason] is shown in the system prompt.
+  /// Attempts to unlock. [messages] are shown in the system prompt.
   ///
   /// If the device has no screen lock, moves to [AppLockStatus.unsupported].
-  Future<void> authenticate(String localizedReason) async {
+  Future<void> authenticate(PromptMessages messages) async {
     if (_authenticating || state == AppLockStatus.unlocked) return;
     _authenticating = true;
     try {
@@ -52,7 +52,7 @@ class AppLockController extends Notifier<AppLockStatus> {
         state = AppLockStatus.unsupported;
         return;
       }
-      final ok = await _authenticator.authenticate(localizedReason);
+      final ok = await _authenticator.authenticate(messages);
       state = ok ? AppLockStatus.unlocked : AppLockStatus.locked;
     } finally {
       _authenticating = false;

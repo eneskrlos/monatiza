@@ -127,6 +127,24 @@ abstract class AppLocalizations {
   /// **'Desbloqueie o Monatiza para continuar'**
   String get lockReason;
 
+  /// Title of the Android system biometric/credential prompt (max 60 chars).
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear'**
+  String get lockBiometricTitle;
+
+  /// Hint in the Android system biometric/credential prompt (max 60 chars).
+  ///
+  /// In pt, this message translates to:
+  /// **'Biometria ou bloqueio de tela'**
+  String get lockBiometricHint;
+
+  /// Cancel button in the Android system biometric/credential prompt (max 30 chars).
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get lockCancel;
+
   /// Shown when authentication failed.
   ///
   /// In pt, this message translates to:

@@ -37,7 +37,16 @@ class CategoryManagementScreen extends ConsumerWidget {
           children: [
             FButton(
               onPress: () => _createDialog(context, ref, l10n, list),
-              child: Text(l10n.categoriesCreate),
+              // The label is flexible so it wraps to fit the button width
+              // instead of overflowing at narrow widths or large system font:
+              // FButton's content Row sizes a non-flexible child to its natural
+              // single-line width (T-20, criterion 8).
+              child: Flexible(
+                child: Text(
+                  l10n.categoriesCreate,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             for (final c in list) _row(context, ref, l10n, list, c),

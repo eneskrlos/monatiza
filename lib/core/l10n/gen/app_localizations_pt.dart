@@ -47,6 +47,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get lockReason => 'Desbloqueie o Monatiza para continuar';
 
   @override
+  String get lockBiometricTitle => 'Desbloquear';
+
+  @override
+  String get lockBiometricHint => 'Biometria ou bloqueio de tela';
+
+  @override
+  String get lockCancel => 'Cancelar';
+
+  @override
   String get lockError => 'Não foi possível desbloquear. Tente novamente.';
 
   @override

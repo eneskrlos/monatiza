@@ -1,4 +1,5 @@
 import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
 
 import 'package:monatiza/modules/app_lock/domain/authenticator.dart';
 
@@ -13,10 +14,19 @@ class LocalAuthAuthenticator implements Authenticator {
   Future<bool> canAuthenticate() => _auth.isDeviceSupported();
 
   @override
-  Future<bool> authenticate(String localizedReason) async {
+  Future<bool> authenticate(PromptMessages messages) async {
     try {
       return await _auth.authenticate(
-        localizedReason: localizedReason,
+        localizedReason: messages.reason,
+        // pt_BR texts for the Android system prompt (T-21). These are the three
+        // strings AndroidAuthMessages lets us customize.
+        authMessages: [
+          AndroidAuthMessages(
+            signInTitle: messages.title,
+            signInHint: messages.hint,
+            cancelButton: messages.cancel,
+          ),
+        ],
         // false => biometrics OR the device screen lock (PIN/pattern/password).
         biometricOnly: false,
         // Retry on foregrounding instead of failing when the prompt backgrounds
