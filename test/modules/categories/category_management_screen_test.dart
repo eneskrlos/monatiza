@@ -93,9 +93,9 @@ void main() {
   // the last row ends up behind the system bar. Real finger fling to the end,
   // at 360×800, light and dark, for no inset / gestures (24) / three buttons
   // (48). The per-row actions moved into a "⋮" menu, so the rows fit at 360 px.
-  // Text stays at 100% here: at 130% the top "Criar categoria" button label
-  // still overflows by a few px (a separate, minor criterion-8 item, noted for
-  // follow-up) — it is unrelated to this vertical scroll/inset fix.
+  // Font is at 130 % here: the "Criar categoria" label is flexible now, so it
+  // wraps instead of overflowing at narrow widths (T-20, criterion 8). A
+  // RenderFlex overflow would throw and fail these tests.
   Widget scrollHarness(List<Category> cats,
           {required double inset, required bool dark}) =>
       ProviderScope(
@@ -116,6 +116,7 @@ void main() {
               data: mq.copyWith(
                 padding: mq.padding.copyWith(bottom: inset),
                 viewPadding: mq.viewPadding.copyWith(bottom: inset),
+                textScaler: const TextScaler.linear(1.3),
               ),
               child: FTheme(
                 data: dark ? AppTheme.dark : AppTheme.light,
