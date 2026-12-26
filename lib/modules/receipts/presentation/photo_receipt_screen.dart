@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
+// TEMP T-24 (diagnóstico): se usa solo para mostrar el texto crudo de ML Kit.
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,6 +83,73 @@ class _PhotoReceiptScreenState extends ConsumerState<PhotoReceiptScreen> {
 
   void _reset() => setState(() => _state = null);
 
+  // ───────────────────────────────────────────────────────────────────────
+  // TEMP T-24 (diagnóstico): corre ML Kit sobre una foto y muestra, por bloque
+  // y por línea, el TEXTO CRUDO con su posición (boundingBox), en un diálogo
+  // para copiarlo. NO guarda el texto ni la foto, y NO escribe nada en logs;
+  // el contenido no sale del celular hasta que lo pegues tú. Eliminar este
+  // bloque (y los dos imports marcados TEMP T-24) cuando el parser quede
+  // ajustado.
+  String _box(Rect? r) => r == null
+      ? '[sem box]'
+      : '[${r.left.round()},${r.top.round()},'
+          '${r.right.round()},${r.bottom.round()}]';
+
+  Future<void> _diagnoseOcr() async {
+    final picked = await _picker.pickImage(source: ImageSource.camera);
+    if (picked == null || !mounted) return;
+
+    setState(() => _state = const AsyncValue.loading());
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    String display;
+    try {
+      final recognized =
+          await recognizer.processImage(InputImage.fromFilePath(picked.path));
+      final out = StringBuffer();
+      out.writeln('box = [left,top,right,bottom]');
+      for (var b = 0; b < recognized.blocks.length; b++) {
+        final block = recognized.blocks[b];
+        out.writeln('BLOCO $b ${_box(block.boundingBox)}');
+        for (var l = 0; l < block.lines.length; l++) {
+          final line = block.lines[l];
+          out.writeln('  L$l ${_box(line.boundingBox)}  ${line.text}');
+        }
+      }
+      final dump = out.toString().trim();
+      display = dump.isEmpty ? '(vazio)' : dump;
+    } on Object catch (error) {
+      display = 'ERRO no OCR: $error';
+    } finally {
+      await recognizer.close();
+    }
+    if (!mounted) return;
+    setState(() => _state = null);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Texto do OCR (diagnóstico)'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(child: SelectableText(display)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: display));
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            child: const Text('Copiar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    );
+  }
+  // ───────────────────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -117,6 +187,14 @@ class _PhotoReceiptScreenState extends ConsumerState<PhotoReceiptScreen> {
               variant: FButtonVariant.outline,
               onPress: () => _pick(ImageSource.gallery),
               child: Text(l10n.photoChooseGallery),
+            ),
+            // TEMP T-24 (diagnóstico): botón para ver el texto crudo de ML Kit.
+            // Eliminar junto con _diagnoseOcr cuando el parser quede ajustado.
+            const SizedBox(height: 12),
+            FButton(
+              variant: FButtonVariant.outline,
+              onPress: _diagnoseOcr,
+              child: const Text('Ver texto do OCR (diagnóstico)'),
             ),
           ],
         ),
