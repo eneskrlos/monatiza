@@ -6,6 +6,12 @@
 /// confirms.
 library;
 
+import 'package:monatiza/modules/receipts/domain/receipt_ocr_parser.dart'
+    show TotalSource;
+
+export 'package:monatiza/modules/receipts/domain/receipt_ocr_parser.dart'
+    show TotalSource;
+
 /// Where a line's category came from (`receipt_item.category_source`, RF-05.7).
 enum CategorySource {
   /// From `product_catalog` (this product was categorized before).
@@ -35,6 +41,10 @@ class ReceiptItemReview {
     required this.categorySource,
     this.code,
     this.aiSuggestedCategory,
+    this.priceMissing = false,
+    this.descriptionMissing = false,
+    this.totalSource = TotalSource.read,
+    this.printedTotalCents,
   });
 
   final String? code;
@@ -44,10 +54,33 @@ class ReceiptItemReview {
   /// UN | KG | L | OTHER.
   final String unit;
 
+  /// Unit price in cents; 0 when not read (see [priceMissing]).
   final int unitPriceCents;
 
-  /// Line total in cents; negative for a discount line.
+  /// Line total in cents; negative for a discount line; 0 when not read (see
+  /// [priceMissing]).
   final int totalPriceCents;
+
+  /// No usable price was read (no-AI OCR, T-24): shown empty, blocks saving.
+  final bool priceMissing;
+
+  /// No description was read (no-AI OCR, T-24): asks for the name, blocks save.
+  final bool descriptionMissing;
+
+  /// How [totalPriceCents] was obtained (T-24): drives the badges.
+  final TotalSource totalSource;
+
+  /// Printed total when it did not match quantity × unit price (T-24).
+  final int? printedTotalCents;
+
+  /// This line cannot be saved yet: no price, or no name (T-24).
+  bool get incomplete => priceMissing || description.trim().isEmpty;
+
+  /// A non-blocking issue to flag with the "Revisar" badge (T-24).
+  bool get needsReview =>
+      priceMissing ||
+      descriptionMissing ||
+      totalSource == TotalSource.mismatch;
 
   /// Chosen category id. The reserved "Sem categoria" id means uncategorized.
   final String categoryId;
@@ -65,17 +98,27 @@ class ReceiptItemReview {
   ReceiptItemReview copyWith({
     String? categoryId,
     CategorySource? categorySource,
+    String? description,
+    int? unitPriceCents,
+    int? totalPriceCents,
+    bool? priceMissing,
+    bool? descriptionMissing,
+    TotalSource? totalSource,
   }) =>
       ReceiptItemReview(
         code: code,
-        description: description,
+        description: description ?? this.description,
         quantity: quantity,
         unit: unit,
-        unitPriceCents: unitPriceCents,
-        totalPriceCents: totalPriceCents,
+        unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+        totalPriceCents: totalPriceCents ?? this.totalPriceCents,
         categoryId: categoryId ?? this.categoryId,
         categorySource: categorySource ?? this.categorySource,
         aiSuggestedCategory: aiSuggestedCategory,
+        priceMissing: priceMissing ?? this.priceMissing,
+        descriptionMissing: descriptionMissing ?? this.descriptionMissing,
+        totalSource: totalSource ?? this.totalSource,
+        printedTotalCents: printedTotalCents,
       );
 }
 

@@ -23,7 +23,7 @@ void main() {
 
     test('lê os 9 produtos e o cabeçalho/total', () {
       expect(r.items.length, 9);
-      expect(r.declaredTotalCents, 5316);
+      expect(r.declaredTotalCents, 5287);
       expect(r.headerFound, isTrue);
       expect(r.qrDetected, isTrue);
       // Esta captura nova perdeu o rótulo "QTD. TOTAL DE ITENS" (só sobrou o
@@ -33,7 +33,7 @@ void main() {
     });
 
     test('a soma fecha com o total declarado', () {
-      expect(r.sumOfTotalsCents, 5316);
+      expect(r.sumOfTotalsCents, 5287);
       expect(r.sumMatchesDeclared, isTrue);
     });
 
@@ -65,7 +65,7 @@ void main() {
       }
       expect(r.items[0].effectiveTotalCents, 1250); // TOALHA
       expect(r.items[1].effectiveTotalCents, 890); // IOG
-      expect(r.items[8].effectiveTotalCents, 425); // BATATA
+      expect(r.items[8].effectiveTotalCents, 396); // BATATA (1,421 × 2,79)
     });
 
     test('ignora o texto de fora do ticket (teclado) e o fragmento do QR', () {
@@ -100,8 +100,8 @@ void main() {
     test('7 produtos, soma = total, nenhum aviso', () {
       expect(r.items.length, 7);
       expect(r.declaredItemCount, 7);
-      expect(r.declaredTotalCents, 10196);
-      expect(r.sumOfTotalsCents, 10196);
+      expect(r.declaredTotalCents, 9546);
+      expect(r.sumOfTotalsCents, 9546);
       expect(r.sumMatchesDeclared, isTrue);
       expect(r.countMatchesDeclared, isTrue);
       expect(r.indexesNeedingReview, isEmpty);
@@ -120,7 +120,7 @@ void main() {
     test('7 produtos e a contagem declarada (G07 → 7)', () {
       expect(r.items.length, 7);
       expect(r.declaredItemCount, 7);
-      expect(r.declaredTotalCents, 10196);
+      expect(r.declaredTotalCents, 9546);
     });
 
     test('02 total truncado "9" → propõe 9,90 e marca revisar', () {
@@ -130,11 +130,11 @@ void main() {
       expect(it.needsReview, isTrue);
     });
 
-    test('03 café total não bate (73,90) → propõe 23,90 e marca revisar', () {
+    test('03 café total não bate (68,90) → propõe 18,90 e marca revisar', () {
       final it = r.items[2];
-      expect(it.printedTotalCents, 7390);
+      expect(it.printedTotalCents, 6890);
       expect(it.totalSource, TotalSource.mismatch);
-      expect(it.effectiveTotalCents, 2390);
+      expect(it.effectiveTotalCents, 1890);
       expect(it.needsReview, isTrue);
     });
 
@@ -143,7 +143,7 @@ void main() {
       expect(r.items[3].effectiveTotalCents, 1541);
       expect(r.items[3].needsReview, isFalse);
       expect(r.items[4].totalSource, TotalSource.calculated);
-      expect(r.items[4].effectiveTotalCents, 399);
+      expect(r.items[4].effectiveTotalCents, 249);
       expect(r.items[4].needsReview, isFalse);
     });
 

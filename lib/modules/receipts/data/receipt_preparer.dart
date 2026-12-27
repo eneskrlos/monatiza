@@ -187,5 +187,9 @@ class ReceiptPreparer {
         categoryId: categoryId,
         categorySource: source,
         aiSuggestedCategory: aiSuggestedCategory,
+        priceMissing: item.priceMissing,
+        descriptionMissing: item.descriptionMissing,
+        totalSource: item.totalSource,
+        printedTotalCents: item.printedTotalCents,
       );
 }

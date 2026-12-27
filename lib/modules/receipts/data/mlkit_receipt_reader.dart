@@ -41,8 +41,15 @@ class MlKitReceiptReader {
       await recognizer.close();
     }
 
-    final result = _parser.parse(_toOcrLines(recognized));
+    return draftFromResult(_parser.parse(_toOcrLines(recognized)));
+  }
 
+  /// Maps a parsed OCR result to a [ReceiptDraft] (T-24). Extracted so it can be
+  /// unit-tested from the fixtures without the ML Kit recognizer. The date
+  /// defaults to today (OCR does not read it reliably); line values that could
+  /// not be read come through flagged (priceMissing / descriptionMissing) and
+  /// as 0, for the user to complete on the review screen.
+  static ReceiptDraft draftFromResult(OcrParseResult result, {DateTime? now}) {
     final items = [
       for (final it in result.items)
         ReceiptItemDraft(
@@ -52,13 +59,21 @@ class MlKitReceiptReader {
           unit: it.unit,
           unitPriceCents: it.unitPriceCents ?? 0,
           totalPriceCents: it.effectiveTotalCents ?? 0,
+          priceMissing: it.priceMissing,
+          descriptionMissing: it.descriptionMissing,
+          totalSource: it.totalSource,
+          printedTotalCents: it.totalSource == TotalSource.mismatch
+              ? it.printedTotalCents
+              : null,
         ),
     ];
 
     return ReceiptDraft(
       items: items,
       totalCents: result.declaredTotalCents ?? result.sumOfTotalsCents,
-      issuedAt: BrDate.isoLocalMidnight(DateTime.now()),
+      totalRead: result.declaredTotalCents != null,
+      declaredItemCount: result.declaredItemCount,
+      issuedAt: BrDate.isoLocalMidnight(now ?? DateTime.now()),
     );
   }
 
