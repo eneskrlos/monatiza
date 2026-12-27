@@ -106,13 +106,16 @@ class _PhotoReceiptScreenState extends ConsumerState<PhotoReceiptScreen> {
       final recognized =
           await recognizer.processImage(InputImage.fromFilePath(picked.path));
       final out = StringBuffer();
-      out.writeln('box = [left,top,right,bottom]');
+      out.writeln('box = [left,top,right,bottom]  corners = (x,y) horário desde sup.esq.');
       for (var b = 0; b < recognized.blocks.length; b++) {
         final block = recognized.blocks[b];
         out.writeln('BLOCO $b ${_box(block.boundingBox)}');
         for (var l = 0; l < block.lines.length; l++) {
           final line = block.lines[l];
-          out.writeln('  L$l ${_box(line.boundingBox)}  ${line.text}');
+          final corners =
+              line.cornerPoints.map((p) => '(${p.x},${p.y})').join(';');
+          out.writeln('  L$l ${_box(line.boundingBox)} '
+              'c=[${corners.isEmpty ? 'sem corners' : corners}]  ${line.text}');
         }
       }
       final dump = out.toString().trim();
