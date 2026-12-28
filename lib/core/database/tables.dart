@@ -103,6 +103,12 @@ class ReceiptItems extends Table with SyncedColumns {
   /// Product code; null for manual expenses.
   TextColumn get code => text().nullable()();
 
+  /// 1-based position of the line in the original ticket (QR/photo); 1 for a
+  /// manual expense; null for rows saved before this column existed (T-25,
+  /// D-75). Never renumbered when a line is removed; it pairs lines when the
+  /// same note is merged on two phones (T-28).
+  IntColumn get lineNumber => integer().nullable()();
+
   TextColumn get description => text()();
 
   /// Quantity; real because weighed products are fractional (e.g. 0.996 kg).

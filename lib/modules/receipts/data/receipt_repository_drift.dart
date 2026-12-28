@@ -64,6 +64,7 @@ class ReceiptRepositoryDrift implements ReceiptRepository {
                 updatedBy: _device,
                 receiptId: receiptId,
                 code: Value(_nullIfBlank(item.code)),
+                lineNumber: Value(item.lineNumber),
                 description: item.description,
                 quantity: item.quantity,
                 unit: item.unit,

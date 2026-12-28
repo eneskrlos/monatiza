@@ -40,6 +40,7 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
               l10n.syncDone(pulled, pushed),
             SyncNoPeerFound() => l10n.syncNotFound,
             SyncNotPaired() => l10n.syncNotPaired,
+            SyncPeerOutdated() => l10n.syncOutdated,
             SyncFailed() => l10n.syncFailed,
           },
         SyncRunSkippedBusy() => l10n.syncBusy,

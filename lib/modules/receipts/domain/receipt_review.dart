@@ -40,6 +40,7 @@ class ReceiptItemReview {
     required this.categoryId,
     required this.categorySource,
     this.code,
+    this.lineNumber,
     this.aiSuggestedCategory,
     this.priceMissing = false,
     this.descriptionMissing = false,
@@ -48,6 +49,11 @@ class ReceiptItemReview {
   });
 
   final String? code;
+
+  /// 1-based position of this line in the original ticket; kept so saving can
+  /// persist `receipt_item.line_number` (T-25, D-75). Not renumbered when a
+  /// line is removed on the review screen.
+  final int? lineNumber;
   final String description;
   final double quantity;
 
@@ -107,6 +113,7 @@ class ReceiptItemReview {
   }) =>
       ReceiptItemReview(
         code: code,
+        lineNumber: lineNumber,
         description: description ?? this.description,
         quantity: quantity,
         unit: unit,

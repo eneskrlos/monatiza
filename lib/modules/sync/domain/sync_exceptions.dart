@@ -12,9 +12,16 @@ class SyncAuthException extends SyncException {
   const SyncAuthException() : super('authentication failed');
 }
 
-/// The handshake message was not understood (wrong shape or version).
+/// The handshake message was not understood (wrong shape).
 class SyncProtocolException extends SyncException {
   const SyncProtocolException(super.message);
+}
+
+/// The paired phone runs a different handshake/schema version, so the two
+/// cannot exchange data safely. The handshake is rejected before any data is
+/// exchanged; the user is told to update the app on both phones (T-25, D-75).
+class SyncOutdatedPeerException extends SyncException {
+  const SyncOutdatedPeerException() : super('peer app version mismatch');
 }
 
 /// Could not reach the peer (no route, refused, timeout). Includes the

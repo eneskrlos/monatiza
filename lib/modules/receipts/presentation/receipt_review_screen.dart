@@ -376,6 +376,14 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                   : Text(Money.formatBrl(item.totalPriceCents)),
             ],
           ),
+          if (item.code != null && item.code!.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                l10n.reviewItemCode(item.code!.trim()),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+              ),
+            ),
           _badges(l10n, item),
           const SizedBox(height: 6),
           FSelect<String>(
@@ -496,7 +504,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       builder: (context) => _EditValuesDialog(
         l10n: l10n,
         nameMissing: nameMissing,
-        initialName: nameMissing ? '' : item.description,
+        initialName: item.description,
         initialPrice:
             item.priceMissing ? '' : Money.formatCents(item.unitPriceCents),
         initialTotal:
@@ -838,6 +846,11 @@ class _EditValuesDialogState extends State<_EditValuesDialog> {
   }
 
   void _submit() {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = widget.l10n.reviewNameRequired);
+      return;
+    }
     int? unit;
     int? total;
     try {
@@ -852,7 +865,7 @@ class _EditValuesDialogState extends State<_EditValuesDialog> {
       return;
     }
     Navigator.of(context).pop(_EditedValues(
-      name: widget.nameMissing ? _nameCtrl.text.trim() : null,
+      name: name,
       unitPriceCents: unit,
       totalPriceCents: total,
     ));
@@ -866,12 +879,11 @@ class _EditValuesDialogState extends State<_EditValuesDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.nameMissing)
-            TextField(
-              controller: _nameCtrl,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.reviewNameLabel),
-            ),
+          TextField(
+            controller: _nameCtrl,
+            autofocus: widget.nameMissing,
+            decoration: InputDecoration(labelText: l10n.reviewNameLabel),
+          ),
           TextField(
             controller: _priceCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),

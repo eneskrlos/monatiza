@@ -283,6 +283,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reviewInvalidNumber => 'Valor inválido.';
 
   @override
+  String get reviewNameRequired => 'Informe o nome do item.';
+
+  @override
+  String reviewItemCode(String code) {
+    return 'Cód.: $code';
+  }
+
+  @override
   String get reviewSumLabel => 'Soma dos itens';
 
   @override
@@ -470,6 +478,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncFailed => 'Falha ao sincronizar com o outro celular.';
+
+  @override
+  String get syncOutdated =>
+      'Atualize o app nos dois celulares para sincronizar.';
 
   @override
   String get backupButton => 'Exportar backup';

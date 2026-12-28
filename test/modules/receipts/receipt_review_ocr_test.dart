@@ -236,6 +236,69 @@ void main() {
     expect(repo.calls, 0);
   });
 
+  // A complete, coded line, to exercise the T-25 additions (show the code and
+  // edit the name of an otherwise-complete item).
+  ReceiptDraft codedDraft() => ReceiptDraft(
+        items: const [
+          ReceiptItemDraft(
+            code: '7891234',
+            description: 'Produto',
+            quantity: 1,
+            unit: 'UN',
+            unitPriceCents: 500,
+            totalPriceCents: 500,
+          ),
+        ],
+        totalCents: 500,
+        issuedAt: '2026-12-11T09:17:46-03:00',
+      );
+
+  testWidgets('shows the product code and lets the name be edited (T-25)',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    final l10n = await pump(tester, repo, codedDraft());
+
+    // The code is shown under the name.
+    expect(find.text(l10n.reviewItemCode('7891234')), findsOneWidget);
+
+    // Editing the name of a complete item is now possible.
+    await tester.tap(find.widgetWithText(FButton, l10n.reviewEditValues).first);
+    await tester.pumpAndSettle();
+    final nameField = find
+        .descendant(of: find.byType(AlertDialog), matching: find.byType(TextField))
+        .first;
+    await tester.enterText(nameField, 'Arroz Tipo 1');
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(TextButton, l10n.saveButton),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Arroz Tipo 1'), findsOneWidget);
+    expect(find.text('Produto'), findsNothing);
+  });
+
+  testWidgets('refuses to save an empty item name (T-25)', (tester) async {
+    final repo = _FakeReceiptRepository();
+    final l10n = await pump(tester, repo, codedDraft());
+
+    await tester.tap(find.widgetWithText(FButton, l10n.reviewEditValues).first);
+    await tester.pumpAndSettle();
+    final nameField = find
+        .descendant(of: find.byType(AlertDialog), matching: find.byType(TextField))
+        .first;
+    await tester.enterText(nameField, '   ');
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(TextButton, l10n.saveButton),
+    ));
+    await tester.pumpAndSettle();
+
+    // The dialog stays open with the error; the name is not cleared.
+    expect(find.text(l10n.reviewNameRequired), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
   testWidgets('soma diferente do total: pede confirmação e salva',
       (tester) async {
     final repo = _FakeReceiptRepository();

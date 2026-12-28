@@ -52,6 +52,8 @@ class SyncSessionService {
       );
     } on TimeoutException {
       return const SyncNoPeerFound();
+    } on SyncOutdatedPeerException {
+      return const SyncPeerOutdated();
     } on SyncException catch (error) {
       return SyncFailed(error);
     } finally {
@@ -89,4 +91,11 @@ class SyncNotPaired extends SyncAttempt {
 class SyncFailed extends SyncAttempt {
   const SyncFailed(this.error);
   final SyncException error;
+}
+
+/// The paired phone runs a different app/schema version: the handshake was
+/// rejected before any data was exchanged (T-25, D-75). The user is told to
+/// update the app on both phones.
+class SyncPeerOutdated extends SyncAttempt {
+  const SyncPeerOutdated();
 }

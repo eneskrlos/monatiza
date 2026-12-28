@@ -54,7 +54,17 @@ class SyncClient {
       clientDeviceId: deviceId,
     );
 
-    final responseJson = await _post(peer, '/sync/handshake', hs.request);
+    final String responseJson;
+    try {
+      responseJson = await _post(peer, '/sync/handshake', hs.request);
+    } on SyncProtocolException {
+      // A shipped v2 peer rejects our (v3) handshake with 400 — it does not
+      // know the 426 signal. A well-formed handshake refused at the protocol
+      // level means the peer speaks a different version, so tell the user to
+      // update both phones (T-25, D-75). (A 426 peer throws the outdated
+      // exception directly and is not caught here.)
+      throw const SyncOutdatedPeerException();
+    }
 
     final session = await _handshake.clientFinish(
       secret: secret,
@@ -140,6 +150,8 @@ class SyncClient {
         case HttpStatus.unauthorized:
         case HttpStatus.forbidden:
           throw const SyncAuthException();
+        case HttpStatus.upgradeRequired:
+          throw const SyncOutdatedPeerException();
         case HttpStatus.badRequest:
           throw const SyncProtocolException('peer rejected the request');
         default:
