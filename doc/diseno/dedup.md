@@ -29,7 +29,7 @@ Hay dos momentos donde aparece la deduplicación:
 | 4 | Avisar si un **voucher** y una **NFC-e** son la misma compra | **Hay que agregar (T-28)** | No existe. Ver §7 |
 | 5 | **No** guardar NSU ni últimos 4 dígitos | **Ya existe (por diseño)** | El esquema no tiene columnas para NSU ni dígitos de tarjeta; el prompt de IA pide **descartar** "dígitos do cartão / número de autorização / CPF" ([ai_receipt_prompt.dart:18](../../lib/modules/ai/data/ai_receipt_prompt.dart#L18)) |
 | 6 | **Novo gasto** con código **opcional** | **Ya existe** | El gasto manual no escribe `code` (queda NULL); la columna es nullable ([manual_expense_repository_drift.dart:66-80](../../lib/modules/manual_expenses/data/manual_expense_repository_drift.dart#L66-L80), [tables.dart:98-99](../../lib/core/database/tables.dart#L98-L99)) |
-| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart:77-144](../../lib/modules/sync/data/sync_merge.dart#L77-L144). Ver §6 |
+| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart:77-144](../../lib/modules/sync/data/sync_merge.dart#L77-L144). Ver §6. **Conservar categorías manuales del descartado** (D7, §6.1) → T-28 |
 | 8 | Aclarar **dónde no se llena** `receipt_item.code` | — (análisis) | Ver §8 |
 | 9 | Sin **hora real** (medianoche) → comparar **por día** | **Hay que agregar (T-28)** | Forma parte del aviso de §3/§7, que todavía no existe. Ver §7 |
 
@@ -162,13 +162,26 @@ sync y el payload saliente se arma con `SELECT *` ([sync_payload.dart:19](../../
   **todo-o-nada**, la transacción aborta y esa sincronización **falla** (no
   corrompe datos, pero no sincroniza).
 
-**Conclusión para la tarea que haga la migración:** antes de soltar v3, hay que
-cubrir este desajuste. Opciones (a resolver en esa tarea, no aquí): **(1)**
-actualizar **ambos** celulares a la vez (lo más simple para dos usuarios), y/o
-**(2)** que el merge **ignore columnas desconocidas** al insertar (filtrando por
-las columnas reales de la tabla), y/o **(3)** subir la **versión de protocolo**
-del handshake cuando cambie el esquema, para mostrar "actualizá la app" en vez de
-fallar en silencio. Lo registro como punto a decidir cuando lleguemos a T-25.
+**Decisión para T-25 (confirmada):** si las versiones de esquema difieren, los
+celulares **no intercambian datos** y se muestra **«Atualize o app nos dois
+celulares»**. La detección se apoya en la **versión de protocolo** del handshake
+(`_version`, [handshake.dart:29](../../lib/modules/sync/data/handshake.dart#L29)), que hoy es `1` y que **v3 sube a `2`** porque cambió el
+esquema sincronizado:
+
+- **v2 recibiendo de v3:** v2 compara con igualdad exacta (`parsed['v'] != 1` →
+  rechaza, [handshake.dart:171-172](../../lib/modules/sync/data/handshake.dart#L171-L172)), así que **rechaza** el handshake de v3 y **no** se
+  intercambian datos. **La v2 ya instalada no se puede cambiar**, así que mostrará
+  su error genérico de "versión no soportada", no el texto amable — pero lo
+  importante (no mezclar datos incompatibles) **ya lo cumple sola**.
+- **v3 recibiendo de v2:** v3 ve un peer con protocolo `1` (menor que el suyo) y
+  **ahí** es donde se agrega el control: v3 **reconoce** que el otro está en una
+  versión anterior, **no intercambia** y muestra «Atualize o app nos dois
+  celulares».
+
+Es decir: **subir la versión de protocolo** cuando cambia el esquema sirve de
+doble llave — la v2 vieja rechaza por su cuenta (gracias a su chequeo de
+igualdad ya existente) y la v3 nueva lo detecta y da el mensaje claro. La versión
+de esquema de drift (2 vs 3) no viaja; el proxy es la versión de protocolo.
 
 **Cuándo hacerla:** en **T-25**, que ya toca la revisión y los ítems (y muestra el
 código del producto). Así la columna entra con ese trabajo en una sola migración.
@@ -189,8 +202,9 @@ agrupa ([sefaz_html_parser.dart:85-130](../../lib/modules/receipts/data/sefaz_ht
 > **Respuesta a la pregunta 2 de Ernes (qué gana hoy y qué pasa con las
 > categorías editadas a mano en el descartado):** gana el ticket de **mejor
 > origen** (`SEFAZ > AI > APP_OCR > MANUAL`) y, a igualdad, el de **menor UUID**;
-> el descartado se borra con sus ítems, y **las categorías que se hubieran
-> editado a mano en el descartado se pierden** (no se fusionan). Detalle abajo.
+> el descartado se borra con sus ítems. **Hoy** las categorías editadas a mano en
+> el descartado **se pierden**; **con D7** (§6.1, trabajo de T-28) el ganador las
+> **conserva**. Detalle abajo.
 
 Cuando la misma NFC-e se escanea en los dos celulares, hay **dos filas `receipt`
 con `id` (UUID) distinto pero la misma `access_key`**. Al sincronizar:
@@ -205,12 +219,32 @@ con `id` (UUID) distinto pero la misma `access_key`**. Al sincronizar:
   `deleted = 1` y se le borra la `access_key`; sus ítems **desaparecen de los
   reportes** porque estos ya excluyen los tickets borrados (D-62). El superviviente
   se queda con **sus propios** ítems.
-- **Categorías editadas en el perdedor:** si en el celular B se habían
-  recategorizado ítems de ese ticket, esos cambios **se pierden** al ganar la
-  copia de A (no se trasladan, porque no se fusionan ítems). Es una consecuencia
-  a tener presente; mitigante parcial: el **catálogo de producto**
-  (`product_catalog`, por `cnpj + code`) sí viaja y puede reconstruir la
-  categoría sugerida la próxima vez.
+
+### 6.1 Conservar las categorías elegidas a mano (D7)
+
+Aunque no se fusionan ítems (§6), el ticket **ganador conserva las categorías
+que el usuario eligió a mano** en el ticket descartado, para no perder ese
+trabajo. Regla (debe dar el **mismo resultado en ambos celulares**, sin importar
+el orden de sincronización, y ser **idempotente** al repetirla):
+
+- Solo se traslada la categoría cuando el ítem del perdedor tiene
+  `category_source = USER` (elección manual). Si **solo uno** de los dos ítems
+  emparejados la tiene en USER, **gana esa**; si **ambos** la tienen en USER,
+  gana la del **`updated_at` (HLC) más reciente**.
+- **Emparejar** el ítem del perdedor con el del ganador:
+  1. por **`line_number`** solo si es **confiable en los dos** (no NULL) **y** los
+     datos del ítem coinciden (código, descripción, cantidad, total);
+  2. si no, por **código + cantidad + total**, y **solo** si hay **una única**
+     coincidencia en el ganador;
+  3. si queda **duda** (varios candidatos, o ninguno fiable), **no se traslada**
+     la categoría y **se avisa a Ernes**.
+- **No** se copian ni se suman ítems: solo puede cambiar el `category_id` /
+  `category_source` de un ítem **ya existente** del ganador.
+
+> Esta mejora **todavía no existe** en el merge actual (hoy las ediciones del
+> perdedor se pierden). Es trabajo de **T-28** y depende de `line_number` (T-25).
+> El **catálogo de producto** (`product_catalog`, por `cnpj + code`) es un
+> mitigante parcial que ya viaja, pero no reemplaza a D7.
 
 **Sin clave fiscal:** esta convergencia automática **solo** aplica cuando hay
 `access_key` válida. Dos tickets **sin clave** (manuales, o fotos sin clave) que
@@ -325,10 +359,20 @@ esa tarea.
 
 **D6 — Tarea nueva de deduplicación/clave: `T-28`** (próximo número libre), en el
 **orden después de T-25 y antes de T-26**. Incluye: **validar el DV**, **aceptar
-claves alfanuméricas** (y corregir que `_parseAccessKey` no borre letras) y
-**avisar posibles duplicados** (criterios 3, 4 y 9, con las reglas de §7). Antes
-de implementarla hay que **leer el PDF oficial** de la NT 2025.001 y el módulo 11
+claves alfanuméricas** (y corregir que `_parseAccessKey` no borre letras),
+**avisar posibles duplicados** (criterios 3, 4 y 9, con las reglas de §7) y
+**conservar las categorías manuales al fusionar (D7, §6.1)**. Antes de
+implementarla hay que **leer el PDF oficial** de la NT 2025.001 y el módulo 11
 (§3.1).
+
+**D7 — Al fusionar la misma nota, el ganador conserva las categorías elegidas a
+mano en el descartado** (§6.1). Solo ítems con `category_source = USER`; si ambos,
+gana el HLC más reciente. Emparejar por `line_number` (si es fiable en los dos y
+los datos coinciden), si no por código + cantidad + total con **una única**
+coincidencia; en caso de duda, **no trasladar y avisar**. **No** sumar ni copiar
+ítems; el resultado debe ser **igual en ambos celulares** sin importar el orden y
+**al repetir** la sincronización. Trabajo de **T-28** (depende de `line_number`,
+T-25).
 
 > Orden de trabajo actualizado (sobre el de D-72): … → **T-24** → `dedup.md` →
 > **T-25** → **T-28** → **T-26**.
