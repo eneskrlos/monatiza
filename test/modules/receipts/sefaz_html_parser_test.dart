@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/receipts/data/sefaz_html_parser.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
+import 'package:monatiza/modules/receipts/domain/receipt_ocr_parser.dart'
+    show TotalSource;
 
 void main() {
   final html =
@@ -49,6 +51,107 @@ void main() {
     expect(
       () => parser.parse('<html><body>erro</body></html>'),
       throwsA(isA<SefazParseException>()),
+    );
+  });
+
+  // ── Tolerancia (T-27) ──────────────────────────────────────────────────────
+
+  String row({
+    required String desc,
+    required String code,
+    required String qty,
+    required String unit,
+    required String unitPrice,
+    required String total,
+  }) =>
+      '<tr>'
+      '<td><span class="txtTit">$desc</span></td>'
+      '<td class="RCod">(Código: $code)</td>'
+      '<td class="Rqtd"><strong>Qtde.:</strong>$qty</td>'
+      '<td class="RUN"><strong>UN:</strong>$unit</td>'
+      '<td class="RvlUnit"><strong>Vl. Unit.:</strong>$unitPrice</td>'
+      '<td class="valor">$total</td>'
+      '</tr>';
+
+  String page({required String rows, String? total}) =>
+      '<html><body>'
+      '<table id="tabResult">$rows</table>'
+      '${total == null ? '' : '<span class="txtMax">$total</span>'}'
+      '<p>Emissão: 16/12/2026 19:29:06</p>'
+      '</body></html>';
+
+  test('keeps an unreadable line flagged for review, without aborting', () {
+    final html = page(
+      rows: row(
+            desc: 'BOM PRODUTO',
+            code: '111',
+            qty: '1',
+            unit: 'UN',
+            unitPrice: '10,00',
+            total: '10,00',
+          ) +
+          row(
+            desc: 'PRODUTO ILEGIVEL',
+            code: '222',
+            qty: '1',
+            unit: 'UN',
+            unitPrice: 'NaN',
+            total: 'R\$ ?',
+          ),
+      total: '20,00',
+    );
+
+    final draft = parser.parse(html);
+
+    expect(draft.items.length, 2);
+    expect(draft.totalCents, 2000);
+    expect(draft.totalRead, isTrue);
+
+    final good = draft.items.first;
+    expect(good.priceMissing, isFalse);
+    expect(good.totalPriceCents, 1000);
+
+    final bad = draft.items.last;
+    expect(bad.description, 'PRODUTO ILEGIVEL');
+    expect(bad.priceMissing, isTrue);
+    expect(bad.totalSource, TotalSource.missing);
+    expect(bad.unitPriceCents, 0);
+    expect(bad.totalPriceCents, 0);
+  });
+
+  test('falls back to the sum of lines when the total cannot be read', () {
+    final html = page(
+      rows: row(
+            desc: 'A',
+            code: '1',
+            qty: '1',
+            unit: 'UN',
+            unitPrice: '10,00',
+            total: '10,00',
+          ) +
+          row(
+            desc: 'B',
+            code: '2',
+            qty: '1',
+            unit: 'UN',
+            unitPrice: '5,00',
+            total: '5,00',
+          ),
+      // no .txtMax
+    );
+
+    final draft = parser.parse(html);
+
+    expect(draft.totalRead, isFalse);
+    expect(draft.totalCents, 1500);
+  });
+
+  test('reports a "note unavailable" page distinctly', () {
+    expect(
+      () => parser.parse(
+        '<html><body>Nota fiscal não localizada.</body></html>',
+      ),
+      throwsA(isA<ReceiptUnavailableException>()),
     );
   });
 }

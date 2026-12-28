@@ -48,7 +48,9 @@ class ReceiptReviewArgs {
 }
 
 /// Reviews a receipt draft (RF-02): shows each line with its proposed category,
-/// lets the user change it or create a new one, validates and saves.
+/// lets the user change it or create a new one, and — for the no-AI OCR read
+/// (T-24) — complete a missing price or name, fix values, remove a line that is
+/// not a product, and resolve totals before saving.
 class ReceiptReviewScreen extends ConsumerStatefulWidget {
   const ReceiptReviewScreen({required this.args, super.key});
 
@@ -72,20 +74,34 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   /// be empty when the AI could not read it (we never default to today).
   late String _issuedAt;
 
+  /// Receipt total, editable (T-24): the OCR can misread it too.
+  late int _totalCents;
+
+  /// Whether [_totalCents] is a value read from the ticket (or set by the user).
+  late bool _totalKnown;
+
+  final _scroll = ScrollController();
+
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
     _issuedAt = widget.args.draft.issuedAt;
+    _totalCents = widget.args.draft.totalCents;
+    _totalKnown = widget.args.draft.totalRead;
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     setState(() => _rows = const AsyncValue.loading());
     try {
-      // Snapshot of the leaves for the one-time initial categorization; the
-      // select options are derived reactively in build (T-23).
       final leaves = await ref.read(activeLeafCategoriesProvider.future);
       final preparer = await ref.read(receiptPreparerProvider.future);
       final rows = await preparer.prepare(
@@ -102,9 +118,22 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     }
   }
 
-  /// Builds the select options (label name -> category id) from the current
-  /// leaves plus the reserved "Sem categoria" and any category created from
-  /// this screen during the review (T-23).
+  List<ReceiptItemReview> get _currentRows =>
+      switch (_rows) { AsyncData(:final value) => value, _ => const [] };
+
+  void _updateRows(List<ReceiptItemReview> rows) =>
+      setState(() => _rows = AsyncValue.data(rows));
+
+  // ── Derived totals ────────────────────────────────────────────────────────
+
+  /// Sum of the line totals that have a price (missing-price lines excluded).
+  int _sumCents(List<ReceiptItemReview> rows) => rows
+      .where((r) => !r.priceMissing)
+      .fold<int>(0, (acc, r) => acc + r.totalPriceCents);
+
+  bool _hasMissingPrice(List<ReceiptItemReview> rows) =>
+      rows.any((r) => r.priceMissing);
+
   Map<String, String> _buildOptions(
     List<Category> leaves,
     List<Category> all,
@@ -129,18 +158,415 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
 
   void _setCategory(int index, String? categoryId) {
     if (categoryId == null) return;
-    final rows = _rows;
-    if (rows is! AsyncData<List<ReceiptItemReview>>) return;
-    final updated = [...rows.value];
-    updated[index] = updated[index].copyWith(
+    final rows = [..._currentRows];
+    if (index >= rows.length) return;
+    rows[index] = rows[index].copyWith(
       categoryId: categoryId,
       categorySource: CategorySource.user,
     );
-    setState(() => _rows = AsyncValue.data(updated));
+    _updateRows(rows);
   }
 
-  /// The emission-date row: shows the date (or a "inform the date" hint when it
-  /// is empty) and a button to pick it (T-22).
+  // ── Build ──────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final rows = _rows;
+
+    final leaves =
+        ref.watch(activeLeafCategoriesProvider).asData?.value ?? const [];
+    final all = ref.watch(activeCategoriesProvider).asData?.value ?? const [];
+    final options = _buildOptions(leaves, all);
+
+    return FScaffold(
+      header: FHeader(title: Text(l10n.reviewTitle)),
+      child: switch (rows) {
+        AsyncData(:final value) => _reviewView(l10n, value, options),
+        AsyncError() => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(l10n.scanError, textAlign: TextAlign.center),
+            ),
+          ),
+        _ => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(l10n.reviewPreparing),
+              ],
+            ),
+          ),
+      },
+    );
+  }
+
+  Widget _reviewView(
+    AppLocalizations l10n,
+    List<ReceiptItemReview> rows,
+    Map<String, String> options,
+  ) {
+    // One key per line, to scroll to the first incomplete one when saving.
+    final keys = [for (var i = 0; i < rows.length; i++) GlobalKey()];
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (widget.args.draft.merchant != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    widget.args.draft.merchant!,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              _dateRow(l10n),
+              for (var i = 0; i < rows.length; i++)
+                KeyedSubtree(
+                  key: keys[i],
+                  child: _itemRow(l10n, rows, i, options),
+                ),
+              const Divider(),
+              _totalsBlock(l10n, rows),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FButton(
+              onPress: _submitting ? null : () => _confirm(l10n, rows, keys),
+              child: Text(l10n.saveButton),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Totals block ────────────────────────────────────────────────────────────
+
+  Widget _totalsBlock(AppLocalizations l10n, List<ReceiptItemReview> rows) {
+    final sum = _sumCents(rows);
+    final hasMissing = _hasMissingPrice(rows);
+    final declaredCount = widget.args.draft.declaredItemCount;
+    final countMismatch =
+        declaredCount != null && declaredCount != rows.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _amountRow(l10n.reviewSumLabel, Money.formatBrl(sum)),
+        if (hasMissing)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(l10n.reviewPartialSum,
+                style: const TextStyle(color: Color(0xFFB26A00))),
+          ),
+        const SizedBox(height: 8),
+        _totalKnown
+            ? _amountRow(
+                l10n.reviewCupomTotalLabel, Money.formatBrl(_totalCents),
+                bold: true)
+            : Text(l10n.reviewTotalNotRead,
+                style: const TextStyle(color: Color(0xFFB26A00))),
+        const SizedBox(height: 6),
+        // Full-width (not beside the amount) so nothing is squeezed on a narrow
+        // screen or at a large text scale (T-24).
+        FButton(
+          variant: FButtonVariant.outline,
+          onPress: () => _editTotal(l10n),
+          child: Flexible(
+            child: Text(l10n.reviewEditTotal, textAlign: TextAlign.center),
+          ),
+        ),
+        if (_totalKnown && sum != _totalCents)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _amountRow(
+              l10n.reviewDifferenceLabel,
+              Money.formatBrl((sum - _totalCents).abs()),
+              color: const Color(0xFFB26A00),
+            ),
+          ),
+        if (countMismatch)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.reviewItemCountMismatch(declaredCount, rows.length),
+              style: const TextStyle(color: Color(0xFFB26A00)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _amountRow(String label, String value, {bool bold = false, Color? color}) {
+    final style = TextStyle(
+      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      color: color,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: Text(label, style: style)),
+        const SizedBox(width: 8),
+        Text(value, style: style),
+      ],
+    );
+  }
+
+  // ── Item row ──────────────────────────────────────────────────────────────
+
+  Widget _itemRow(
+    AppLocalizations l10n,
+    List<ReceiptItemReview> rows,
+    int index,
+    Map<String, String> options,
+  ) {
+    final item = rows[index];
+    final uncategorized = item.categoryId == reservedCategoryId;
+    final nameMissing = item.description.trim().isEmpty;
+
+    final Color borderColor;
+    if (item.incomplete) {
+      borderColor = const Color(0xFFD32F2F); // red: blocks saving
+    } else if (item.needsReview) {
+      borderColor = const Color(0xFFB26A00); // amber: warns
+    } else if (uncategorized) {
+      borderColor = const Color(0xFFD32F2F);
+    } else {
+      borderColor = const Color(0x22000000);
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        border: Border.all(color: borderColor),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(_sourceIcon(item.categorySource), size: 16),
+              const SizedBox(width: 6),
+              Expanded(
+                child: nameMissing
+                    ? Text(l10n.reviewNoDescription,
+                        style: const TextStyle(
+                            fontStyle: FontStyle.italic,
+                            color: Color(0xFFD32F2F)))
+                    : Text(item.description),
+              ),
+              const SizedBox(width: 6),
+              item.priceMissing
+                  ? Text(l10n.reviewNoPrice,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, color: Color(0xFFD32F2F)))
+                  : Text(Money.formatBrl(item.totalPriceCents)),
+            ],
+          ),
+          _badges(l10n, item),
+          const SizedBox(height: 6),
+          FSelect<String>(
+            items: options,
+            hint: l10n.selectHint,
+            control: FSelectControl<String>.lifted(
+              value: item.categoryId,
+              onChange: (v) => _setCategory(index, v),
+            ),
+          ),
+          if (uncategorized)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: FButton(
+                variant: FButtonVariant.outline,
+                onPress: () =>
+                    _createCategory(l10n, index, item.aiSuggestedCategory),
+                child: Flexible(
+                  child: Text(l10n.reviewCreateCategory,
+                      textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          // Stacked (not side by side) so the labels never overflow on a narrow
+          // screen or with a large text scale (360 dp at 130%, T-24).
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: () => _editValues(l10n, index),
+            child: Flexible(
+              child: Text(
+                item.priceMissing
+                    ? l10n.reviewInformPrice
+                    : l10n.reviewEditValues,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: () => _removeItem(l10n, index),
+            child: Flexible(
+              child: Text(l10n.reviewRemoveItem, textAlign: TextAlign.center),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Badges and warnings for a line (text + icon, never color alone — T-24).
+  Widget _badges(AppLocalizations l10n, ReceiptItemReview item) {
+    final widgets = <Widget>[];
+    if (item.totalSource == TotalSource.calculated && !item.priceMissing) {
+      widgets.add(_badge(Icons.calculate, l10n.reviewBadgeCalculated,
+          const Color(0xFF1565C0)));
+    }
+    if (item.needsReview) {
+      widgets.add(
+          _badge(Icons.warning_amber, l10n.reviewBadgeReview, const Color(0xFFB26A00)));
+    }
+    final notes = <Widget>[];
+    if (item.totalSource == TotalSource.calculated && !item.priceMissing) {
+      notes.add(Text(l10n.reviewCalculatedHelp,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF666666))));
+    }
+    if (item.totalSource == TotalSource.mismatch &&
+        item.printedTotalCents != null) {
+      notes.add(Text(
+        l10n.reviewItemMismatch(
+          Money.formatBrl(item.printedTotalCents!),
+          Money.formatBrl(item.totalPriceCents),
+        ),
+        style: const TextStyle(fontSize: 12, color: Color(0xFFB26A00)),
+      ));
+    }
+    if (widgets.isEmpty && notes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widgets.isNotEmpty)
+            Wrap(spacing: 6, runSpacing: 4, children: widgets),
+          ...notes,
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(IconData icon, String label, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(fontSize: 12, color: color)),
+          ],
+        ),
+      );
+
+  // ── Editing values / total ──────────────────────────────────────────────────
+
+  Future<void> _editValues(AppLocalizations l10n, int index) async {
+    final rows = _currentRows;
+    if (index >= rows.length) return;
+    final item = rows[index];
+    final nameMissing = item.description.trim().isEmpty;
+
+    final result = await showDialog<_EditedValues>(
+      context: context,
+      builder: (context) => _EditValuesDialog(
+        l10n: l10n,
+        nameMissing: nameMissing,
+        initialName: nameMissing ? '' : item.description,
+        initialPrice:
+            item.priceMissing ? '' : Money.formatCents(item.unitPriceCents),
+        initialTotal:
+            item.priceMissing ? '' : Money.formatCents(item.totalPriceCents),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    final updated = [..._currentRows];
+    var row = updated[index];
+    if (result.name != null && result.name!.isNotEmpty) {
+      row = row.copyWith(description: result.name, descriptionMissing: false);
+    }
+    if (result.unitPriceCents != null) {
+      row = row.copyWith(unitPriceCents: result.unitPriceCents);
+    }
+    if (result.totalPriceCents != null) {
+      // A user-entered total is authoritative: clear the "missing" flag and
+      // mark it as read so the Calculado/Revisar badges go away.
+      row = row.copyWith(
+        totalPriceCents: result.totalPriceCents,
+        priceMissing: false,
+        totalSource: TotalSource.read,
+      );
+    }
+    updated[index] = row;
+    _updateRows(updated);
+  }
+
+  Future<void> _editTotal(AppLocalizations l10n) async {
+    final result = await showDialog<int>(
+      context: context,
+      builder: (context) => _EditTotalDialog(
+        l10n: l10n,
+        initialTotal: _totalKnown ? Money.formatCents(_totalCents) : '',
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _totalCents = result;
+      _totalKnown = true;
+    });
+  }
+
+  Future<void> _removeItem(AppLocalizations l10n, int index) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.reviewRemoveItemTitle),
+        content: Text(l10n.reviewRemoveItemBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.dialogCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.reviewRemoveConfirm),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final updated = [..._currentRows]..removeAt(index);
+    _updateRows(updated);
+  }
+
+  // ── Date row (T-22) ──────────────────────────────────────────────────────────
+
   Widget _dateRow(AppLocalizations l10n) {
     String? display;
     final current = _issuedAt.trim();
@@ -187,8 +613,6 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       );
     }
     final today = DateTime(now.year, now.month, now.day);
-    // The receipt date cannot be in the future (T-22): cap the picker at today
-    // and clamp an initial date that sits ahead of it.
     if (initial.isAfter(today)) initial = today;
     final picked = await showDatePicker(
       context: context,
@@ -200,190 +624,27 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     setState(() => _issuedAt = issuedAtForEditedDay(_issuedAt, picked));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final rows = _rows;
-
-    // Reactive options: rebuilt whenever the categories change (T-23), so a new
-    // category appears in every row's dropdown without reopening the screen.
-    final leaves = ref.watch(activeLeafCategoriesProvider).asData?.value ?? const [];
-    final all = ref.watch(activeCategoriesProvider).asData?.value ?? const [];
-    final options = _buildOptions(leaves, all);
-
-    return FScaffold(
-      header: FHeader(title: Text(l10n.reviewTitle)),
-      child: switch (rows) {
-        AsyncData(:final value) => _reviewView(l10n, value, options),
-        AsyncError() => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(l10n.scanError, textAlign: TextAlign.center),
-            ),
-          ),
-        _ => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 16),
-                Text(l10n.reviewPreparing),
-              ],
-            ),
-          ),
-      },
-    );
-  }
-
-  Widget _reviewView(
-    AppLocalizations l10n,
-    List<ReceiptItemReview> rows,
-    Map<String, String> options,
-  ) {
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (widget.args.draft.merchant != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    widget.args.draft.merchant!,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              _dateRow(l10n),
-              for (var i = 0; i < rows.length; i++)
-                _itemRow(l10n, rows, i, options),
-              const Divider(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(l10n.receiptTotalLabel,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text(Money.formatBrl(widget.args.draft.totalCents),
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ],
-          ),
-        ),
-        // SafeArea keeps the Salvar button above the system navigation/gesture
-        // bar (it was overlapping it on phones with gesture navigation).
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: FButton(
-              onPress: _submitting ? null : () => _confirm(l10n, rows),
-              child: Text(l10n.saveButton),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _itemRow(
-    AppLocalizations l10n,
-    List<ReceiptItemReview> rows,
-    int index,
-    Map<String, String> options,
-  ) {
-    final item = rows[index];
-    final uncategorized = item.categoryId == reservedCategoryId;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: uncategorized ? const Color(0xFFD32F2F) : const Color(0x22000000),
-        ),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(_sourceIcon(item.categorySource), size: 16),
-              const SizedBox(width: 6),
-              Expanded(child: Text(item.description)),
-              Text(Money.formatBrl(item.totalPriceCents)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          FSelect<String>(
-            items: options,
-            hint: l10n.selectHint,
-            control: FSelectControl<String>.lifted(
-              value: item.categoryId,
-              onChange: (v) => _setCategory(index, v),
-            ),
-          ),
-          if (uncategorized)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: FButton(
-                variant: FButtonVariant.outline,
-                onPress: () => _createCategory(l10n, index, item.aiSuggestedCategory),
-                child: Text(l10n.reviewCreateCategory),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _createCategory(
-    AppLocalizations l10n,
-    int index,
-    String? suggestedName,
-  ) async {
-    final controller = TextEditingController(text: suggestedName ?? '');
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.reviewNewCategoryTitle),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: l10n.reviewNewCategoryLabel),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.dialogCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: Text(l10n.saveButton),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-
-    try {
-      final repo = await ref.read(categoryRepositoryProvider.future);
-      final created = await repo.create(actorRole: UserRole.admin, name: name);
-      if (!mounted) return;
-      // Make it selectable at once (merged into the reactive options) and
-      // assign it to this line (T-23).
-      _createdInSession[created.name] = created.id;
-      _setCategory(index, created.id);
-    } on CategoryException catch (error) {
-      if (!mounted) return;
-      await _alert(l10n, error.toString());
-    }
-  }
+  // ── Save ────────────────────────────────────────────────────────────────────
 
   Future<void> _confirm(
     AppLocalizations l10n,
     List<ReceiptItemReview> rows,
+    List<GlobalKey> keys,
   ) async {
+    // Blocking (T-24): an item without a price or without a name. Do not
+    // disable the button — show the message and jump to the first one.
+    final firstIncomplete = rows.indexWhere((r) => r.incomplete);
+    if (firstIncomplete != -1) {
+      await _alert(l10n, l10n.reviewIncompleteItems);
+      if (!mounted) return;
+      final ctx = keys[firstIncomplete].currentContext;
+      if (ctx != null && ctx.mounted) {
+        await Scrollable.ensureVisible(ctx,
+            duration: const Duration(milliseconds: 250), alignment: 0.1);
+      }
+      return;
+    }
+
     final confirmed = ConfirmedReceipt(
       source: widget.args.source,
       extractionSource: widget.args.extractionSource,
@@ -392,14 +653,13 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       accessKey: widget.args.draft.accessKey,
       issuedAt: _issuedAt,
       paymentMethod: widget.args.draft.paymentMethod,
-      totalCents: widget.args.draft.totalCents,
+      totalCents: _totalCents,
       items: rows,
     );
 
     final validation = ref.read(receiptValidatorProvider).validate(confirmed);
 
-    // Blocking: no date (AI could not read it), an unparseable date, or a
-    // future date (the receipt date must be today or earlier, T-22).
+    // Blocking date checks (T-22).
     if (_issuedAt.trim().isEmpty) {
       await _alert(l10n, l10n.reviewDateRequired);
       return;
@@ -413,19 +673,21 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       return;
     }
 
-    // Warning: total / weighed-line mismatch.
-    if (validation.hasWarnings) {
-      final parts = <String>[];
-      if (!validation.totalMatches) {
-        parts.add(l10n.reviewTotalMismatch(
-          Money.formatBrl(validation.lineSumCents),
-          Money.formatBrl(confirmed.totalCents),
-        ));
-      }
-      if (validation.weighedMismatchIndexes.isNotEmpty) {
-        parts.add(l10n.reviewWeighedMismatch);
-      }
-      final ok = await _confirmDialog(l10n, l10n.reviewWarningTitle, parts.join('\n\n'));
+    // Warning: the sum does not match the (known) receipt total. Show both and
+    // the (positive) difference, and ask for confirmation (T-24).
+    final sum = _sumCents(rows);
+    if (_totalKnown && sum != _totalCents) {
+      final ok = await _confirmDialog(
+        l10n,
+        l10n.reviewMismatchTitle,
+        l10n.reviewMismatchBody(
+          Money.formatBrl(sum),
+          Money.formatBrl(_totalCents),
+          Money.formatBrl((sum - _totalCents).abs()),
+        ),
+        confirmLabel: l10n.reviewSaveAnyway,
+        cancelLabel: l10n.reviewReviewAction,
+      );
       if (!ok) return;
     }
 
@@ -442,6 +704,32 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     }
 
     await _save(l10n, confirmed);
+  }
+
+  Future<void> _createCategory(
+    AppLocalizations l10n,
+    int index,
+    String? suggestedName,
+  ) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _NewCategoryDialog(
+        l10n: l10n,
+        initialName: suggestedName ?? '',
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+
+    try {
+      final repo = await ref.read(categoryRepositoryProvider.future);
+      final created = await repo.create(actorRole: UserRole.admin, name: name);
+      if (!mounted) return;
+      _createdInSession[created.name] = created.id;
+      _setCategory(index, created.id);
+    } on CategoryException catch (error) {
+      if (!mounted) return;
+      await _alert(l10n, error.toString());
+    }
   }
 
   Future<void> _save(AppLocalizations l10n, ConfirmedReceipt confirmed) async {
@@ -475,8 +763,10 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   Future<bool> _confirmDialog(
     AppLocalizations l10n,
     String title,
-    String message,
-  ) async {
+    String message, {
+    String? confirmLabel,
+    String? cancelLabel,
+  }) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -485,16 +775,239 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.dialogCancel),
+            child: Text(cancelLabel ?? l10n.dialogCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.saveButton),
+            child: Text(confirmLabel ?? l10n.saveButton),
           ),
         ],
       ),
     );
     return result ?? false;
+  }
+}
+
+/// Values returned by the edit-values dialog (T-24); a null field was left
+/// blank (unchanged).
+class _EditedValues {
+  const _EditedValues({this.name, this.unitPriceCents, this.totalPriceCents});
+  final String? name;
+  final int? unitPriceCents;
+  final int? totalPriceCents;
+}
+
+/// Edit-values dialog (T-24): owns its text controllers and disposes them in
+/// [dispose], when the route is fully gone — disposing them right after
+/// `showDialog` returns would break the dialog's exit animation (the fields are
+/// rebuilt once more with a disposed controller).
+class _EditValuesDialog extends StatefulWidget {
+  const _EditValuesDialog({
+    required this.l10n,
+    required this.nameMissing,
+    required this.initialName,
+    required this.initialPrice,
+    required this.initialTotal,
+  });
+
+  final AppLocalizations l10n;
+  final bool nameMissing;
+  final String initialName;
+  final String initialPrice;
+  final String initialTotal;
+
+  @override
+  State<_EditValuesDialog> createState() => _EditValuesDialogState();
+}
+
+class _EditValuesDialogState extends State<_EditValuesDialog> {
+  late final TextEditingController _nameCtrl =
+      TextEditingController(text: widget.initialName);
+  late final TextEditingController _priceCtrl =
+      TextEditingController(text: widget.initialPrice);
+  late final TextEditingController _totalCtrl =
+      TextEditingController(text: widget.initialTotal);
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _priceCtrl.dispose();
+    _totalCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    int? unit;
+    int? total;
+    try {
+      if (_priceCtrl.text.trim().isNotEmpty) {
+        unit = Money.parseToCents(_priceCtrl.text);
+      }
+      if (_totalCtrl.text.trim().isNotEmpty) {
+        total = Money.parseToCents(_totalCtrl.text);
+      }
+    } on FormatException {
+      setState(() => _error = widget.l10n.reviewInvalidNumber);
+      return;
+    }
+    Navigator.of(context).pop(_EditedValues(
+      name: widget.nameMissing ? _nameCtrl.text.trim() : null,
+      unitPriceCents: unit,
+      totalPriceCents: total,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.reviewEditValuesTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.nameMissing)
+            TextField(
+              controller: _nameCtrl,
+              autofocus: true,
+              decoration: InputDecoration(labelText: l10n.reviewNameLabel),
+            ),
+          TextField(
+            controller: _priceCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.reviewUnitPriceLabel),
+          ),
+          TextField(
+            controller: _totalCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.reviewTotalFieldLabel),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!,
+                  style: const TextStyle(color: Color(0xFFD32F2F))),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.dialogCancel),
+        ),
+        TextButton(onPressed: _submit, child: Text(l10n.saveButton)),
+      ],
+    );
+  }
+}
+
+/// Edit-total dialog (T-24); owns and disposes its controller (see
+/// [_EditValuesDialog]).
+class _EditTotalDialog extends StatefulWidget {
+  const _EditTotalDialog({required this.l10n, required this.initialTotal});
+
+  final AppLocalizations l10n;
+  final String initialTotal;
+
+  @override
+  State<_EditTotalDialog> createState() => _EditTotalDialogState();
+}
+
+class _EditTotalDialogState extends State<_EditTotalDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialTotal);
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    try {
+      Navigator.of(context).pop(Money.parseToCents(_ctrl.text));
+    } on FormatException {
+      setState(() => _error = widget.l10n.reviewInvalidNumber);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.reviewCupomTotalLabel),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.reviewTotalFieldLabel),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!,
+                  style: const TextStyle(color: Color(0xFFD32F2F))),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.dialogCancel),
+        ),
+        TextButton(onPressed: _submit, child: Text(l10n.saveButton)),
+      ],
+    );
+  }
+}
+
+/// New-category dialog (T-23); owns and disposes its controller (see
+/// [_EditValuesDialog]).
+class _NewCategoryDialog extends StatefulWidget {
+  const _NewCategoryDialog({required this.l10n, required this.initialName});
+
+  final AppLocalizations l10n;
+  final String initialName;
+
+  @override
+  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+}
+
+class _NewCategoryDialogState extends State<_NewCategoryDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.reviewNewCategoryTitle),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.reviewNewCategoryLabel),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.dialogCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
+          child: Text(l10n.saveButton),
+        ),
+      ],
+    );
   }
 }
 
@@ -507,7 +1020,6 @@ String issuedAtForEditedDay(String existing, DateTime day) {
       '${day.day.toString().padLeft(2, '0')}';
   final tIndex = existing.indexOf('T');
   if (tIndex == 10) {
-    // `YYYY-MM-DD` + `T` + time (+ offset): keep everything after the date.
     return '$ymd${existing.substring(tIndex)}';
   }
   return BrDate.isoLocalMidnight(day);

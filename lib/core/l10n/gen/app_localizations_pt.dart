@@ -121,6 +121,29 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível ler o ticket. Tente novamente ou use a foto.';
 
   @override
+  String get scanErrorInvalidQr =>
+      'Este QR não é de uma nota fiscal (NFC-e) válida.';
+
+  @override
+  String get scanErrorUnsupportedState =>
+      'Por enquanto só é possível ler notas de São Paulo.';
+
+  @override
+  String get scanErrorNetwork =>
+      'A SEFAZ não respondeu. Verifique a conexão e tente novamente.';
+
+  @override
+  String get scanErrorUnavailable =>
+      'A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.';
+
+  @override
+  String get scanErrorUnrecognized =>
+      'Não foi possível entender a página da SEFAZ.';
+
+  @override
+  String get scanUsePhoto => 'Usar a foto';
+
+  @override
   String get scanTryAgain => 'Tentar novamente';
 
   @override
@@ -201,6 +224,113 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reviewDuplicate =>
       'Este ticket já foi salvo (mesma chave de acesso).';
+
+  @override
+  String get reviewIncompleteItems =>
+      'Informe o preço e o nome dos itens incompletos, ou remova-os, para salvar.';
+
+  @override
+  String get reviewNoPrice => 'Sem preço';
+
+  @override
+  String get reviewNoDescription => 'Sem descrição';
+
+  @override
+  String get reviewBadgeCalculated => 'Calculado';
+
+  @override
+  String get reviewBadgeReview => 'Revisar';
+
+  @override
+  String get reviewCalculatedHelp => 'Total calculado: quantidade × preço.';
+
+  @override
+  String reviewItemMismatch(String lido, String calc) {
+    return 'O total lido ($lido) não confere com quantidade × preço. Sugerimos $calc. Confira no cupom.';
+  }
+
+  @override
+  String get reviewEditValues => 'Editar valores';
+
+  @override
+  String get reviewInformPrice => 'Informar preço';
+
+  @override
+  String get reviewRemoveItem => 'Remover item';
+
+  @override
+  String get reviewRemoveItemTitle => 'Remover item?';
+
+  @override
+  String get reviewRemoveItemBody => 'Este item não será salvo.';
+
+  @override
+  String get reviewRemoveConfirm => 'Remover';
+
+  @override
+  String get reviewEditValuesTitle => 'Editar valores';
+
+  @override
+  String get reviewNameLabel => 'Nome do produto';
+
+  @override
+  String get reviewUnitPriceLabel => 'Preço unitário';
+
+  @override
+  String get reviewTotalFieldLabel => 'Total';
+
+  @override
+  String get reviewInvalidNumber => 'Valor inválido.';
+
+  @override
+  String get reviewSumLabel => 'Soma dos itens';
+
+  @override
+  String get reviewCupomTotalLabel => 'Total do cupom';
+
+  @override
+  String get reviewDifferenceLabel => 'Diferença';
+
+  @override
+  String get reviewPartialSum => 'Soma parcial: há itens sem preço.';
+
+  @override
+  String get reviewTotalNotRead =>
+      'Não foi possível ler o total do cupom. Confira a soma com o papel.';
+
+  @override
+  String get reviewEditTotal => 'Alterar total';
+
+  @override
+  String get reviewMismatchTitle => 'Os valores não conferem';
+
+  @override
+  String reviewMismatchBody(String sum, String total, String dif) {
+    return 'A soma dos itens ($sum) é diferente do total do cupom ($total). Diferença de $dif. Deseja salvar assim mesmo?';
+  }
+
+  @override
+  String get reviewSaveAnyway => 'Salvar assim mesmo';
+
+  @override
+  String get reviewReviewAction => 'Revisar';
+
+  @override
+  String reviewItemCountMismatch(int n, int m) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n itens',
+      one: '1 item',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      m,
+      locale: localeName,
+      other: '$m itens',
+      one: '1 item',
+    );
+    return 'Lemos $_temp0 no cupom, mas há $_temp1 na lista. Confira.';
+  }
 
   @override
   String get dialogCancel => 'Cancelar';

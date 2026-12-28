@@ -128,7 +128,31 @@
   },
   "scanError": "Não foi possível ler o ticket. Tente novamente ou use a foto.",
   "@scanError": {
-    "description": "Shown when the QR/SEFAZ reading fails (controlled error)."
+    "description": "Generic fallback shown when the QR/SEFAZ reading fails."
+  },
+  "scanErrorInvalidQr": "Este QR não é de uma nota fiscal (NFC-e) válida.",
+  "@scanErrorInvalidQr": {
+    "description": "Error when the scanned QR is not an NFC-e URL (T-27)."
+  },
+  "scanErrorUnsupportedState": "Por enquanto só é possível ler notas de São Paulo.",
+  "@scanErrorUnsupportedState": {
+    "description": "Error when the QR is from a state that is not supported yet (T-27)."
+  },
+  "scanErrorNetwork": "A SEFAZ não respondeu. Verifique a conexão e tente novamente.",
+  "@scanErrorNetwork": {
+    "description": "Error when the SEFAZ page could not be fetched (T-27)."
+  },
+  "scanErrorUnavailable": "A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.",
+  "@scanErrorUnavailable": {
+    "description": "Error when SEFAZ loaded but the note is not available (T-27)."
+  },
+  "scanErrorUnrecognized": "Não foi possível entender a página da SEFAZ.",
+  "@scanErrorUnrecognized": {
+    "description": "Error when the SEFAZ page layout was not recognized (T-27)."
+  },
+  "scanUsePhoto": "Usar a foto",
+  "@scanUsePhoto": {
+    "description": "Button in the scan-error view that opens the photo path (T-27)."
   },
   "scanTryAgain": "Tentar novamente",
   "@scanTryAgain": {
@@ -236,6 +260,135 @@
   "reviewDuplicate": "Este ticket já foi salvo (mesma chave de acesso).",
   "@reviewDuplicate": {
     "description": "Shown when the access key already exists (RF-02.4)."
+  },
+  "reviewIncompleteItems": "Informe o preço e o nome dos itens incompletos, ou remova-os, para salvar.",
+  "@reviewIncompleteItems": {
+    "description": "Blocking message when saving with items that have no price or no name (T-24)."
+  },
+  "reviewNoPrice": "Sem preço",
+  "@reviewNoPrice": {
+    "description": "Shown instead of R$ 0 when the OCR could not read a line's price (T-24)."
+  },
+  "reviewNoDescription": "Sem descrição",
+  "@reviewNoDescription": {
+    "description": "Placeholder when the OCR did not read a product's name (T-24)."
+  },
+  "reviewBadgeCalculated": "Calculado",
+  "@reviewBadgeCalculated": {
+    "description": "Badge: the line total was computed from quantity x unit price (T-24)."
+  },
+  "reviewBadgeReview": "Revisar",
+  "@reviewBadgeReview": {
+    "description": "Badge: the line should be reviewed (T-24)."
+  },
+  "reviewCalculatedHelp": "Total calculado: quantidade × preço.",
+  "@reviewCalculatedHelp": {
+    "description": "Help text for a calculated line total (T-24)."
+  },
+  "reviewItemMismatch": "O total lido ({lido}) não confere com quantidade × preço. Sugerimos {calc}. Confira no cupom.",
+  "@reviewItemMismatch": {
+    "description": "Per-line warning when the printed total does not match quantity x unit price (T-24).",
+    "placeholders": {
+      "lido": { "type": "String" },
+      "calc": { "type": "String" }
+    }
+  },
+  "reviewEditValues": "Editar valores",
+  "@reviewEditValues": {
+    "description": "Button to edit a line's price and total (T-24)."
+  },
+  "reviewInformPrice": "Informar preço",
+  "@reviewInformPrice": {
+    "description": "Button to fill a missing price (T-24)."
+  },
+  "reviewRemoveItem": "Remover item",
+  "@reviewRemoveItem": {
+    "description": "Button to remove a line that is not a product (T-24)."
+  },
+  "reviewRemoveItemTitle": "Remover item?",
+  "@reviewRemoveItemTitle": {
+    "description": "Remove-item confirmation title (T-24)."
+  },
+  "reviewRemoveItemBody": "Este item não será salvo.",
+  "@reviewRemoveItemBody": {
+    "description": "Remove-item confirmation body (T-24)."
+  },
+  "reviewRemoveConfirm": "Remover",
+  "@reviewRemoveConfirm": {
+    "description": "Confirm button to remove an item (T-24)."
+  },
+  "reviewEditValuesTitle": "Editar valores",
+  "@reviewEditValuesTitle": {
+    "description": "Title of the edit-values dialog (T-24)."
+  },
+  "reviewNameLabel": "Nome do produto",
+  "@reviewNameLabel": {
+    "description": "Name field label in the edit-values dialog (T-24)."
+  },
+  "reviewUnitPriceLabel": "Preço unitário",
+  "@reviewUnitPriceLabel": {
+    "description": "Unit-price field label in the edit-values dialog (T-24)."
+  },
+  "reviewTotalFieldLabel": "Total",
+  "@reviewTotalFieldLabel": {
+    "description": "Total field label in the edit-values dialog (T-24)."
+  },
+  "reviewInvalidNumber": "Valor inválido.",
+  "@reviewInvalidNumber": {
+    "description": "Shown when a typed amount cannot be parsed (T-24)."
+  },
+  "reviewSumLabel": "Soma dos itens",
+  "@reviewSumLabel": {
+    "description": "Label for the sum of the line totals (T-24)."
+  },
+  "reviewCupomTotalLabel": "Total do cupom",
+  "@reviewCupomTotalLabel": {
+    "description": "Label for the receipt's printed total (T-24)."
+  },
+  "reviewDifferenceLabel": "Diferença",
+  "@reviewDifferenceLabel": {
+    "description": "Label for the sum/total difference (T-24)."
+  },
+  "reviewPartialSum": "Soma parcial: há itens sem preço.",
+  "@reviewPartialSum": {
+    "description": "Note that the sum is partial because some lines have no price (T-24)."
+  },
+  "reviewTotalNotRead": "Não foi possível ler o total do cupom. Confira a soma com o papel.",
+  "@reviewTotalNotRead": {
+    "description": "Shown when the receipt total could not be read (T-24)."
+  },
+  "reviewEditTotal": "Alterar total",
+  "@reviewEditTotal": {
+    "description": "Button to edit the receipt total (T-24)."
+  },
+  "reviewMismatchTitle": "Os valores não conferem",
+  "@reviewMismatchTitle": {
+    "description": "Title of the sum/total mismatch confirmation (T-24)."
+  },
+  "reviewMismatchBody": "A soma dos itens ({sum}) é diferente do total do cupom ({total}). Diferença de {dif}. Deseja salvar assim mesmo?",
+  "@reviewMismatchBody": {
+    "description": "Body of the sum/total mismatch confirmation (T-24).",
+    "placeholders": {
+      "sum": { "type": "String" },
+      "total": { "type": "String" },
+      "dif": { "type": "String" }
+    }
+  },
+  "reviewSaveAnyway": "Salvar assim mesmo",
+  "@reviewSaveAnyway": {
+    "description": "Confirm button to save despite a mismatch (T-24)."
+  },
+  "reviewReviewAction": "Revisar",
+  "@reviewReviewAction": {
+    "description": "Button that dismisses the mismatch dialog to review the values (T-24)."
+  },
+  "reviewItemCountMismatch": "Lemos {n, plural, =1{1 item} other{{n} itens}} no cupom, mas há {m, plural, =1{1 item} other{{m} itens}} na lista. Confira.",
+  "@reviewItemCountMismatch": {
+    "description": "Warning when the read item count differs from the number of lines (T-24).",
+    "placeholders": {
+      "n": { "type": "int" },
+      "m": { "type": "int" }
+    }
   },
   "dialogCancel": "Cancelar",
   "@dialogCancel": {

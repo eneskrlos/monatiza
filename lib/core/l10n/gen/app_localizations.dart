@@ -265,11 +265,47 @@ abstract class AppLocalizations {
   /// **'Lendo o ticket…'**
   String get scanProcessing;
 
-  /// Shown when the QR/SEFAZ reading fails (controlled error).
+  /// Generic fallback shown when the QR/SEFAZ reading fails.
   ///
   /// In pt, this message translates to:
   /// **'Não foi possível ler o ticket. Tente novamente ou use a foto.'**
   String get scanError;
+
+  /// Error when the scanned QR is not an NFC-e URL (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este QR não é de uma nota fiscal (NFC-e) válida.'**
+  String get scanErrorInvalidQr;
+
+  /// Error when the QR is from a state that is not supported yet (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Por enquanto só é possível ler notas de São Paulo.'**
+  String get scanErrorUnsupportedState;
+
+  /// Error when the SEFAZ page could not be fetched (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'A SEFAZ não respondeu. Verifique a conexão e tente novamente.'**
+  String get scanErrorNetwork;
+
+  /// Error when SEFAZ loaded but the note is not available (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.'**
+  String get scanErrorUnavailable;
+
+  /// Error when the SEFAZ page layout was not recognized (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entender a página da SEFAZ.'**
+  String get scanErrorUnrecognized;
+
+  /// Button in the scan-error view that opens the photo path (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar a foto'**
+  String get scanUsePhoto;
 
   /// Button to scan again after an error.
   ///
@@ -420,6 +456,180 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este ticket já foi salvo (mesma chave de acesso).'**
   String get reviewDuplicate;
+
+  /// Blocking message when saving with items that have no price or no name (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe o preço e o nome dos itens incompletos, ou remova-os, para salvar.'**
+  String get reviewIncompleteItems;
+
+  /// Shown instead of R$ 0 when the OCR could not read a line's price (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem preço'**
+  String get reviewNoPrice;
+
+  /// Placeholder when the OCR did not read a product's name (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem descrição'**
+  String get reviewNoDescription;
+
+  /// Badge: the line total was computed from quantity x unit price (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Calculado'**
+  String get reviewBadgeCalculated;
+
+  /// Badge: the line should be reviewed (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisar'**
+  String get reviewBadgeReview;
+
+  /// Help text for a calculated line total (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Total calculado: quantidade × preço.'**
+  String get reviewCalculatedHelp;
+
+  /// Per-line warning when the printed total does not match quantity x unit price (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'O total lido ({lido}) não confere com quantidade × preço. Sugerimos {calc}. Confira no cupom.'**
+  String reviewItemMismatch(String lido, String calc);
+
+  /// Button to edit a line's price and total (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar valores'**
+  String get reviewEditValues;
+
+  /// Button to fill a missing price (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Informar preço'**
+  String get reviewInformPrice;
+
+  /// Button to remove a line that is not a product (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover item'**
+  String get reviewRemoveItem;
+
+  /// Remove-item confirmation title (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover item?'**
+  String get reviewRemoveItemTitle;
+
+  /// Remove-item confirmation body (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este item não será salvo.'**
+  String get reviewRemoveItemBody;
+
+  /// Confirm button to remove an item (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover'**
+  String get reviewRemoveConfirm;
+
+  /// Title of the edit-values dialog (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar valores'**
+  String get reviewEditValuesTitle;
+
+  /// Name field label in the edit-values dialog (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome do produto'**
+  String get reviewNameLabel;
+
+  /// Unit-price field label in the edit-values dialog (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Preço unitário'**
+  String get reviewUnitPriceLabel;
+
+  /// Total field label in the edit-values dialog (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Total'**
+  String get reviewTotalFieldLabel;
+
+  /// Shown when a typed amount cannot be parsed (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Valor inválido.'**
+  String get reviewInvalidNumber;
+
+  /// Label for the sum of the line totals (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Soma dos itens'**
+  String get reviewSumLabel;
+
+  /// Label for the receipt's printed total (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Total do cupom'**
+  String get reviewCupomTotalLabel;
+
+  /// Label for the sum/total difference (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Diferença'**
+  String get reviewDifferenceLabel;
+
+  /// Note that the sum is partial because some lines have no price (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Soma parcial: há itens sem preço.'**
+  String get reviewPartialSum;
+
+  /// Shown when the receipt total could not be read (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o total do cupom. Confira a soma com o papel.'**
+  String get reviewTotalNotRead;
+
+  /// Button to edit the receipt total (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar total'**
+  String get reviewEditTotal;
+
+  /// Title of the sum/total mismatch confirmation (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Os valores não conferem'**
+  String get reviewMismatchTitle;
+
+  /// Body of the sum/total mismatch confirmation (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'A soma dos itens ({sum}) é diferente do total do cupom ({total}). Diferença de {dif}. Deseja salvar assim mesmo?'**
+  String reviewMismatchBody(String sum, String total, String dif);
+
+  /// Confirm button to save despite a mismatch (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar assim mesmo'**
+  String get reviewSaveAnyway;
+
+  /// Button that dismisses the mismatch dialog to review the values (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisar'**
+  String get reviewReviewAction;
+
+  /// Warning when the read item count differs from the number of lines (T-24).
+  ///
+  /// In pt, this message translates to:
+  /// **'Lemos {n, plural, =1{1 item} other{{n} itens}} no cupom, mas há {m, plural, =1{1 item} other{{m} itens}} na lista. Confira.'**
+  String reviewItemCountMismatch(int n, int m);
 
   /// Generic cancel button in dialogs.
   ///

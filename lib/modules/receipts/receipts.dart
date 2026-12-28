@@ -10,7 +10,10 @@ export 'domain/receipt_exceptions.dart'
         ReceiptReadException,
         SefazFetchException,
         SefazParseException,
-        ReceiptImageException;
+        ReceiptImageException,
+        InvalidQrException,
+        UnsupportedStateException,
+        ReceiptUnavailableException;
 export 'presentation/photo_receipt_screen.dart' show PhotoReceiptScreen;
 export 'presentation/qr_scanner_screen.dart' show QrScannerScreen;
 export 'presentation/receipt_review_screen.dart'
