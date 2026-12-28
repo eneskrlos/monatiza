@@ -4,13 +4,19 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:monatiza/core/money/money.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
+import 'package:monatiza/modules/receipts/domain/receipt_ocr_parser.dart'
+    show TotalSource;
 
 /// Parses the SEFAZ-SP "Consulta Resumida" NFC-e HTML into a [ReceiptDraft].
 ///
 /// The page is built for people, not as an API, so parsing is defensive:
-/// missing optional fields are tolerated, but missing items, total or emission
-/// date raise a [SefazParseException] (RF-01.4). The "Trib. Aprox"/Lei 12.741
-/// line, "Troco", card digits, cashier and authorization number are ignored.
+/// optional fields are tolerated; a line that cannot be fully read is kept and
+/// flagged for review instead of aborting the whole ticket (T-27); a total that
+/// cannot be read falls back to the sum of the lines (flagged). Only a page with
+/// no readable items raises an error — [ReceiptUnavailableException] when it
+/// looks like a "note not available" page, otherwise [SefazParseException]
+/// (RF-01.4). The "Trib. Aprox"/Lei 12.741 line, "Troco", card digits, cashier
+/// and authorization number are ignored.
 class SefazHtmlParser {
   const SefazHtmlParser();
 
@@ -24,12 +30,22 @@ class SefazHtmlParser {
 
     final items = _parseItems(doc);
     if (items.isEmpty) {
+      // No product lines: the page is not a receipt we can read. Tell apart a
+      // "note not available" page from an unrecognized one (T-27).
+      if (_looksUnavailable(doc)) {
+        throw const ReceiptUnavailableException('Receipt not available.');
+      }
       throw const SefazParseException('No line items found.');
     }
 
-    final totalCents = _parseCents(doc.querySelector('.txtMax')?.text);
+    // Total: if it cannot be read, fall back to the sum of the (readable) line
+    // totals and flag it so the review screen asks the user to confirm it
+    // (totalRead = false, reusing the T-24 behavior) instead of aborting.
+    var totalRead = true;
+    var totalCents = _parseCents(doc.querySelector('.txtMax')?.text);
     if (totalCents == null) {
-      throw const SefazParseException('Total amount not found.');
+      totalRead = false;
+      totalCents = items.fold<int>(0, (sum, it) => sum + it.totalPriceCents);
     }
 
     final issuedAt = _parseIssuedAt(doc);
@@ -44,8 +60,26 @@ class SefazHtmlParser {
       issuedAt: issuedAt,
       paymentMethod: _parsePaymentMethod(doc),
       totalCents: totalCents,
+      totalRead: totalRead,
       items: items,
     );
+  }
+
+  /// True when the page text signals the note could not be found / is not
+  /// available, rather than an unexpected layout (T-27).
+  bool _looksUnavailable(Document doc) {
+    final text = (doc.body?.text ?? '').toLowerCase();
+    const needles = <String>[
+      'não localizada',
+      'nao localizada',
+      'não encontrada',
+      'nao encontrada',
+      'indispon', // indisponível
+      'inexistente',
+      'não autorizada',
+      'nao autorizada',
+    ];
+    return needles.any(text.contains);
   }
 
   List<ReceiptItemDraft> _parseItems(Document doc) {
@@ -59,15 +93,34 @@ class SefazHtmlParser {
       final quantity = _parseDouble(_labelled(row, '.Rqtd'));
       final unitPrice = _parseCents(_labelled(row, '.RvlUnit'));
       final total = _parseCents(row.querySelector('.valor')?.text);
+      final code = _digits(row.querySelector('.RCod')?.text);
+      final unit = _normalizeUnit(_labelled(row, '.RUN'));
       if (quantity == null || unitPrice == null || total == null) {
-        throw SefazParseException('Could not read line "$description".');
+        // A line we could not fully read is NOT dropped and NOT invented: it
+        // goes to the review screen flagged (priceMissing → "Sem preço",
+        // blocks saving until the user fills it). The partial sum vs. total is
+        // then compared there (RF-01.4, RF-02.4, T-27). Quantity falls back to
+        // 1 only as a placeholder for an otherwise-flagged line.
+        items.add(
+          ReceiptItemDraft(
+            code: code,
+            description: description,
+            quantity: quantity ?? 1,
+            unit: unit,
+            unitPriceCents: unitPrice ?? 0,
+            totalPriceCents: total ?? 0,
+            priceMissing: true,
+            totalSource: TotalSource.missing,
+          ),
+        );
+        continue;
       }
       items.add(
         ReceiptItemDraft(
-          code: _digits(row.querySelector('.RCod')?.text),
+          code: code,
           description: description,
           quantity: quantity,
-          unit: _normalizeUnit(_labelled(row, '.RUN')),
+          unit: unit,
           unitPriceCents: unitPrice,
           totalPriceCents: total,
         ),

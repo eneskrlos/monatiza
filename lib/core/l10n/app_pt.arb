@@ -128,7 +128,31 @@
   },
   "scanError": "Não foi possível ler o ticket. Tente novamente ou use a foto.",
   "@scanError": {
-    "description": "Shown when the QR/SEFAZ reading fails (controlled error)."
+    "description": "Generic fallback shown when the QR/SEFAZ reading fails."
+  },
+  "scanErrorInvalidQr": "Este QR não é de uma nota fiscal (NFC-e) válida.",
+  "@scanErrorInvalidQr": {
+    "description": "Error when the scanned QR is not an NFC-e URL (T-27)."
+  },
+  "scanErrorUnsupportedState": "Por enquanto só é possível ler notas de São Paulo.",
+  "@scanErrorUnsupportedState": {
+    "description": "Error when the QR is from a state that is not supported yet (T-27)."
+  },
+  "scanErrorNetwork": "A SEFAZ não respondeu. Verifique a conexão e tente novamente.",
+  "@scanErrorNetwork": {
+    "description": "Error when the SEFAZ page could not be fetched (T-27)."
+  },
+  "scanErrorUnavailable": "A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.",
+  "@scanErrorUnavailable": {
+    "description": "Error when SEFAZ loaded but the note is not available (T-27)."
+  },
+  "scanErrorUnrecognized": "Não foi possível entender a página da SEFAZ.",
+  "@scanErrorUnrecognized": {
+    "description": "Error when the SEFAZ page layout was not recognized (T-27)."
+  },
+  "scanUsePhoto": "Usar a foto",
+  "@scanUsePhoto": {
+    "description": "Button in the scan-error view that opens the photo path (T-27)."
   },
   "scanTryAgain": "Tentar novamente",
   "@scanTryAgain": {

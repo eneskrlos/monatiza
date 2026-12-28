@@ -12,7 +12,8 @@ export 'domain/receipt_exceptions.dart'
         SefazParseException,
         ReceiptImageException,
         InvalidQrException,
-        UnsupportedStateException;
+        UnsupportedStateException,
+        ReceiptUnavailableException;
 export 'presentation/photo_receipt_screen.dart' show PhotoReceiptScreen;
 export 'presentation/qr_scanner_screen.dart' show QrScannerScreen;
 export 'presentation/receipt_review_screen.dart'

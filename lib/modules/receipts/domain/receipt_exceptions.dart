@@ -13,11 +13,19 @@ class SefazFetchException extends ReceiptReadException {
   const SefazFetchException(super.message);
 }
 
-/// The SEFAZ HTML could not be parsed, or a critical field (items, total,
-/// emission date) was missing. The page is HTML for people, not an API, so it
-/// may change or return a challenge/error page (RF-01.4).
+/// The SEFAZ page loaded, but it is not a receipt we can read: an unrecognized
+/// layout, a challenge page, or a critical field (no items, emission date)
+/// missing. The page is HTML for people, not an API (RF-01.4).
 class SefazParseException extends ReceiptReadException {
   const SefazParseException(super.message);
+}
+
+/// The SEFAZ page loaded but says the receipt is not available (not found /
+/// not yet published). Distinct from [SefazParseException] so the UI can tell
+/// the user the note is unavailable rather than that the page was unreadable
+/// (RF-01.4, T-27).
+class ReceiptUnavailableException extends ReceiptReadException {
+  const ReceiptUnavailableException(super.message);
 }
 
 /// The chosen photo could not be decoded as an image (T-09).

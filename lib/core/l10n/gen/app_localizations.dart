@@ -265,11 +265,47 @@ abstract class AppLocalizations {
   /// **'Lendo o ticket…'**
   String get scanProcessing;
 
-  /// Shown when the QR/SEFAZ reading fails (controlled error).
+  /// Generic fallback shown when the QR/SEFAZ reading fails.
   ///
   /// In pt, this message translates to:
   /// **'Não foi possível ler o ticket. Tente novamente ou use a foto.'**
   String get scanError;
+
+  /// Error when the scanned QR is not an NFC-e URL (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este QR não é de uma nota fiscal (NFC-e) válida.'**
+  String get scanErrorInvalidQr;
+
+  /// Error when the QR is from a state that is not supported yet (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Por enquanto só é possível ler notas de São Paulo.'**
+  String get scanErrorUnsupportedState;
+
+  /// Error when the SEFAZ page could not be fetched (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'A SEFAZ não respondeu. Verifique a conexão e tente novamente.'**
+  String get scanErrorNetwork;
+
+  /// Error when SEFAZ loaded but the note is not available (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.'**
+  String get scanErrorUnavailable;
+
+  /// Error when the SEFAZ page layout was not recognized (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entender a página da SEFAZ.'**
+  String get scanErrorUnrecognized;
+
+  /// Button in the scan-error view that opens the photo path (T-27).
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar a foto'**
+  String get scanUsePhoto;
 
   /// Button to scan again after an error.
   ///

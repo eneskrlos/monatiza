@@ -121,6 +121,29 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível ler o ticket. Tente novamente ou use a foto.';
 
   @override
+  String get scanErrorInvalidQr =>
+      'Este QR não é de uma nota fiscal (NFC-e) válida.';
+
+  @override
+  String get scanErrorUnsupportedState =>
+      'Por enquanto só é possível ler notas de São Paulo.';
+
+  @override
+  String get scanErrorNetwork =>
+      'A SEFAZ não respondeu. Verifique a conexão e tente novamente.';
+
+  @override
+  String get scanErrorUnavailable =>
+      'A SEFAZ não encontrou esta nota. Ela pode não estar disponível ainda.';
+
+  @override
+  String get scanErrorUnrecognized =>
+      'Não foi possível entender a página da SEFAZ.';
+
+  @override
+  String get scanUsePhoto => 'Usar a foto';
+
+  @override
   String get scanTryAgain => 'Tentar novamente';
 
   @override

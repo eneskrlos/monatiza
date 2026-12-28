@@ -97,7 +97,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
       header: FHeader(title: Text(l10n.scanReceiptTitle)),
       child: switch (state) {
         null => _scannerView(),
-        AsyncError() => _errorView(l10n),
+        AsyncError(:final error) => _errorView(l10n, error),
         _ => Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -163,17 +163,35 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
         ),
       );
 
-  Widget _errorView(AppLocalizations l10n) => Center(
+  Widget _errorView(AppLocalizations l10n, Object error) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l10n.scanError, textAlign: TextAlign.center),
+              Text(_errorMessage(l10n, error), textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FButton(onPress: _reset, child: Text(l10n.scanTryAgain)),
+              const SizedBox(height: 8),
+              FButton(
+                variant: FButtonVariant.outline,
+                onPress: () => context.pushReplacement('/foto-ticket'),
+                child: Text(l10n.scanUsePhoto),
+              ),
             ],
           ),
         ),
       );
+
+  /// A distinct message per failure, so the user knows whether the QR was
+  /// invalid, the state unsupported, SEFAZ unreachable, the note unavailable or
+  /// the page unrecognized (T-27). Always paired with the "use photo" fallback.
+  String _errorMessage(AppLocalizations l10n, Object error) => switch (error) {
+        InvalidQrException() => l10n.scanErrorInvalidQr,
+        UnsupportedStateException() => l10n.scanErrorUnsupportedState,
+        SefazFetchException() => l10n.scanErrorNetwork,
+        ReceiptUnavailableException() => l10n.scanErrorUnavailable,
+        SefazParseException() => l10n.scanErrorUnrecognized,
+        _ => l10n.scanError,
+      };
 }
