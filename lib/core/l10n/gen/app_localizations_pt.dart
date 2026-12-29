@@ -333,6 +333,48 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get dupTitle => 'Possível compra duplicada';
+
+  @override
+  String dupFact(String total, String data) {
+    return 'Já existe uma compra de $total em $data.';
+  }
+
+  @override
+  String dupFactTime(String total, String data, String hora) {
+    return 'Já existe uma compra de $total em $data, $hora.';
+  }
+
+  @override
+  String dupFactMerchant(String total, String data, String comercio) {
+    return 'Já existe uma compra de $total em $data: $comercio.';
+  }
+
+  @override
+  String dupFactTimeMerchant(
+    String total,
+    String data,
+    String hora,
+    String comercio,
+  ) {
+    return 'Já existe uma compra de $total em $data, $hora: $comercio.';
+  }
+
+  @override
+  String dupMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'E mais $n compras parecidas.',
+      one: 'E mais 1 compra parecida.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupQuestion => 'Deseja salvar mesmo assim?';
+
+  @override
   String get reviewSumLabel => 'Soma dos itens';
 
   @override

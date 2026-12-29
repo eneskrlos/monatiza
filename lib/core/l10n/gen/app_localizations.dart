@@ -649,6 +649,53 @@ abstract class AppLocalizations {
   /// **'CNPJ da chave: {cnpj}. Usar esta chave?'**
   String reviewKeyNoTicketCnpj(String cnpj);
 
+  /// Title of the possible-duplicate warning (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Possível compra duplicada'**
+  String get dupTitle;
+
+  /// Possible duplicate: no real time, no comercio (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}.'**
+  String dupFact(String total, String data);
+
+  /// Possible duplicate: with time, no comercio (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}, {hora}.'**
+  String dupFactTime(String total, String data, String hora);
+
+  /// Possible duplicate: no time, with comercio/description (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}: {comercio}.'**
+  String dupFactMerchant(String total, String data, String comercio);
+
+  /// Possible duplicate: with time and comercio/description (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}, {hora}: {comercio}.'**
+  String dupFactTimeMerchant(
+    String total,
+    String data,
+    String hora,
+    String comercio,
+  );
+
+  /// Appended when there is more than one possible duplicate (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{E mais 1 compra parecida.} other{E mais {n} compras parecidas.}}'**
+  String dupMore(int n);
+
+  /// Closing question of the possible-duplicate warning (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Deseja salvar mesmo assim?'**
+  String get dupQuestion;
+
   /// Label for the sum of the line totals (T-24).
   ///
   /// In pt, this message translates to:

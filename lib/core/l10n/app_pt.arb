@@ -399,6 +399,57 @@
       "cnpj": { "type": "String" }
     }
   },
+  "dupTitle": "Possível compra duplicada",
+  "@dupTitle": {
+    "description": "Title of the possible-duplicate warning (T-28)."
+  },
+  "dupFact": "Já existe uma compra de {total} em {data}.",
+  "@dupFact": {
+    "description": "Possible duplicate: no real time, no comercio (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" }
+    }
+  },
+  "dupFactTime": "Já existe uma compra de {total} em {data}, {hora}.",
+  "@dupFactTime": {
+    "description": "Possible duplicate: with time, no comercio (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "hora": { "type": "String" }
+    }
+  },
+  "dupFactMerchant": "Já existe uma compra de {total} em {data}: {comercio}.",
+  "@dupFactMerchant": {
+    "description": "Possible duplicate: no time, with comercio/description (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "comercio": { "type": "String" }
+    }
+  },
+  "dupFactTimeMerchant": "Já existe uma compra de {total} em {data}, {hora}: {comercio}.",
+  "@dupFactTimeMerchant": {
+    "description": "Possible duplicate: with time and comercio/description (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "hora": { "type": "String" },
+      "comercio": { "type": "String" }
+    }
+  },
+  "dupMore": "{n, plural, =1{E mais 1 compra parecida.} other{E mais {n} compras parecidas.}}",
+  "@dupMore": {
+    "description": "Appended when there is more than one possible duplicate (T-28).",
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "dupQuestion": "Deseja salvar mesmo assim?",
+  "@dupQuestion": {
+    "description": "Closing question of the possible-duplicate warning (T-28)."
+  },
   "reviewSumLabel": "Soma dos itens",
   "@reviewSumLabel": {
     "description": "Label for the sum of the line totals (T-24)."

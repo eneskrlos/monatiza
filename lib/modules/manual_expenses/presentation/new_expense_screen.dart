@@ -8,6 +8,12 @@ import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/categories/categories.dart';
 import 'package:monatiza/modules/manual_expenses/domain/manual_expense_draft.dart';
 import 'package:monatiza/modules/manual_expenses/presentation/manual_expense_providers.dart';
+import 'package:monatiza/modules/receipts/receipts.dart'
+    show
+        DuplicateCandidate,
+        PossibleDuplicate,
+        possibleDuplicateMessage,
+        receiptDuplicateFinderProvider;
 
 /// "Novo gasto" screen (RF-06): a Forui form that saves a manual expense.
 class NewExpenseScreen extends ConsumerStatefulWidget {
@@ -183,11 +189,33 @@ class _NewExpenseScreenState extends ConsumerState<NewExpenseScreen> {
 
     setState(() => _submitting = true);
     try {
+      final amountCents = Money.parseToCents(_amountText);
+
+      // Possible duplicate without a fiscal key (T-28): a manual expense is a
+      // `receipt` with source=MANUAL, so this also catches a matching ticket.
+      final dup = await ref.read(receiptDuplicateFinderProvider).check(
+            DuplicateCandidate(
+              name: _description,
+              totalCents: amountCents,
+              issuedAt: BrDate.isoLocalMidnight(_date),
+              isManual: true,
+              hasKey: false,
+            ),
+          );
+      if (!mounted) return;
+      if (dup != null) {
+        final ok = await _confirmDuplicate(l10n, dup);
+        if (!ok) {
+          setState(() => _submitting = false);
+          return;
+        }
+      }
+
       final repo = await ref.read(manualExpenseRepositoryProvider.future);
       await repo.add(
         ManualExpenseDraft(
           description: _description,
-          amountCents: Money.parseToCents(_amountText),
+          amountCents: amountCents,
           date: _date,
           categoryId: _categoryId!,
           paymentMethod: _paymentMethod,
@@ -209,5 +237,28 @@ class _NewExpenseScreenState extends ConsumerState<NewExpenseScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  /// Possible-duplicate confirmation (T-28). "Revisar" returns to the form
+  /// without losing what was typed.
+  Future<bool> _confirmDuplicate(AppLocalizations l10n, PossibleDuplicate dup) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dupTitle),
+        content: Text(possibleDuplicateMessage(l10n, dup)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.reviewReviewAction),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.reviewSaveAnyway),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 }

@@ -6,7 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/database/app_database.dart' as appdb;
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/core/sync/hlc.dart';
+import 'package:monatiza/core/sync/hlc_clock.dart';
+import 'package:monatiza/modules/receipts/data/receipt_repository_drift.dart';
 import 'package:monatiza/modules/ai/ai.dart'
     show
         AiCategorizationRequest,
@@ -108,6 +112,7 @@ Widget _harness(
 
   return ProviderScope(
     overrides: [
+      appDatabaseProvider.overrideWithValue(db),
       activeCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
       activeLeafCategoriesProvider.overrideWith((ref) => Stream.value(leaves)),
       receiptPreparerProvider.overrideWith(
@@ -467,6 +472,67 @@ void main() {
 
     // The "already saved" warning is shown.
     expect(find.text(l10n.reviewDuplicate), findsOneWidget);
+  });
+
+  // ── Possible duplicate without fiscal key (T-28, Inc 2) ────────────────────
+
+  Future<void> seedMatchingReceipt() async {
+    final clock =
+        HlcClock(Hlc.initial('dev', wallTime: DateTime.utc(2026, 12, 11)));
+    final repo = ReceiptRepositoryDrift(
+        database: db, clock: clock, deviceId: 'dev', userId: 'user-1');
+    await repo.save(ConfirmedReceipt(
+      source: 'PHOTO',
+      extractionSource: 'AI',
+      merchant: 'Loja',
+      issuedAt: '2026-12-11T09:20:00-03:00', // within 15 min of the new one
+      totalCents: 200,
+      items: [
+        ReceiptItemReview(
+          description: 'Arroz',
+          quantity: 1,
+          unit: 'UN',
+          unitPriceCents: 200,
+          totalPriceCents: 200,
+          categoryId: 'cat1',
+          categorySource: CategorySource.user,
+        ),
+      ],
+    ));
+  }
+
+  testWidgets('warns about a possible duplicate and cancels (Revisar)',
+      (tester) async {
+    await seedMatchingReceipt();
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, photoArgs(bothCategorized)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.dupTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.reviewReviewAction));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 0);
+  });
+
+  testWidgets('warns about a possible duplicate and saves anyway',
+      (tester) async {
+    await seedMatchingReceipt();
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, photoArgs(bothCategorized)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.dupTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.reviewSaveAnyway));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 1);
   });
 
   group('issuedAtForEditedDay (T-22)', () {

@@ -17,10 +17,12 @@ import 'package:monatiza/modules/categories/categories.dart'
         categoryRepositoryProvider,
         reservedCategoryId;
 import 'package:monatiza/modules/receipts/domain/access_key.dart';
+import 'package:monatiza/modules/receipts/domain/duplicate_finder.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
 import 'package:monatiza/modules/receipts/domain/sefaz_endpoints.dart';
+import 'package:monatiza/modules/receipts/presentation/duplicate_message.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
 
 /// Arguments passed to the review screen through go_router's `extra`.
@@ -889,6 +891,31 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       totalCents: confirmed.totalCents,
       items: confirmed.items,
     );
+
+    // Possible duplicate without a fiscal guarantee (T-28): warn, let Ernes
+    // decide. Runs even with a valid key (to catch a keyless voucher already
+    // saved); two valid keys never warn (handled by the finder).
+    final dup = await ref.read(receiptDuplicateFinderProvider).check(
+          DuplicateCandidate(
+            cnpj: confirmed.cnpj,
+            name: confirmed.merchant,
+            totalCents: confirmed.totalCents,
+            issuedAt: confirmed.issuedAt,
+            isManual: false,
+            hasKey: keyToSave != null,
+          ),
+        );
+    if (!mounted) return;
+    if (dup != null) {
+      final ok = await _confirmDialog(
+        l10n,
+        l10n.dupTitle,
+        possibleDuplicateMessage(l10n, dup),
+        confirmLabel: l10n.reviewSaveAnyway,
+        cancelLabel: l10n.reviewReviewAction,
+      );
+      if (!ok) return;
+    }
 
     await _save(l10n, toSave);
   }

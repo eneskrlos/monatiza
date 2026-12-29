@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/database/app_database.dart' as appdb;
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/modules/ai/ai.dart'
     show AiCategorizationRequest, AiCategorizationResult, AiCategorizer;
@@ -110,6 +111,7 @@ void main() {
     );
     return ProviderScope(
       overrides: [
+        appDatabaseProvider.overrideWithValue(db),
         activeCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
         activeLeafCategoriesProvider.overrideWith((ref) => Stream.value(leaves)),
         receiptPreparerProvider.overrideWith(
