@@ -26,7 +26,11 @@ class Handshake {
   final SyncCrypto _crypto;
   final Random _random;
 
-  static const int _version = 1;
+  // Handshake/protocol version. Bumped to 2 in T-25 because the synced schema
+  // changed (receipt_item.line_number, v3). A peer that sends a different
+  // version is rejected here, before any data is exchanged, so two phones on
+  // different app/schema versions never swap rows (D-75).
+  static const int _version = 2;
   static const int _nonceLength = 16;
   static const List<int> _infoClientAuth = [109, 115, 121, 110, 99, 45, 99]; // "msync-c"
   static const List<int> _infoSession = [109, 115, 121, 110, 99, 45, 115]; // "msync-s"
@@ -168,7 +172,12 @@ class Handshake {
       throw const SyncProtocolException('not valid JSON');
     }
     if (parsed is! Map) throw const SyncProtocolException('not a JSON object');
-    if (parsed['v'] != _version) {
+    final version = parsed['v'];
+    if (version != _version) {
+      // A peer that declares a version (even a different one) is a Monatiza
+      // app on another schema version → tell the user to update both phones.
+      // A missing/garbled version stays a plain protocol error.
+      if (version is int) throw const SyncOutdatedPeerException();
       throw const SyncProtocolException('unsupported version');
     }
     return parsed.cast<String, Object?>();

@@ -30,9 +30,11 @@ void main() {
     CategorySource source = CategorySource.user,
     String? aiSuggested,
     int total = 100,
+    int? lineNumber,
   }) =>
       ReceiptItemReview(
         code: code,
+        lineNumber: lineNumber,
         description: 'Produto',
         quantity: 1,
         unit: 'UN',
@@ -78,6 +80,23 @@ void main() {
     expect(items.single.receiptId, id);
     expect(items.single.categoryId, 'cat-comida');
     expect(items.single.categorySource, 'USER');
+  });
+
+  test('persists each line_number as given (T-25)', () async {
+    final id = await repo.save(receipt(
+      accessKey: 'KEYLN',
+      items: [
+        item(code: '1', lineNumber: 1),
+        item(code: '2', lineNumber: 2),
+      ],
+    ));
+
+    final items = await (db.select(db.receiptItems)
+          ..where((t) => t.receiptId.equals(id)))
+        .get();
+    final byCode = {for (final it in items) it.code: it.lineNumber};
+    expect(byCode['1'], 1);
+    expect(byCode['2'], 2);
   });
 
   test('refuses a duplicate non-empty access key', () async {

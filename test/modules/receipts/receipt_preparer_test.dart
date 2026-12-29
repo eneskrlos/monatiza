@@ -111,6 +111,28 @@ void main() {
     expect(rows.single.categorySource, CategorySource.app);
   });
 
+  test('assigns a 1-based line_number in read order, across code paths (T-25)',
+      () async {
+    await seedCatalog('CNPJ1', '111', 'cat-limpeza');
+    final preparer = ReceiptPreparer(
+      catalog: ProductCatalogLookup(db),
+      categoryRules: CategoryRuleLookup(db),
+      categorizer: _FakeCategorizer('Comida'),
+    );
+
+    // Line 1 resolves via the catalog; lines 2 and 3 via the AI categorizer.
+    final rows = await preparer.prepare(
+      draft: draft(
+        [draftItem('OMO', code: '111'), draftItem('Arroz'), draftItem('Feijão')],
+        cnpj: 'CNPJ1',
+      ),
+      leafCategories: leaves,
+      useAi: true,
+    );
+
+    expect(rows.map((r) => r.lineNumber).toList(), [1, 2, 3]);
+  });
+
   test('(b-photo) maps an attached AI suggestion (source AI)', () async {
     final preparer = ReceiptPreparer(
       catalog: ProductCatalogLookup(db),

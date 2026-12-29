@@ -1828,6 +1828,17 @@ class $ReceiptItemsTable extends ReceiptItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lineNumberMeta = const VerificationMeta(
+    'lineNumber',
+  );
+  @override
+  late final GeneratedColumn<int> lineNumber = GeneratedColumn<int>(
+    'line_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -1922,6 +1933,7 @@ class $ReceiptItemsTable extends ReceiptItems
     deleted,
     receiptId,
     code,
+    lineNumber,
     description,
     quantity,
     unit,
@@ -1982,6 +1994,12 @@ class $ReceiptItemsTable extends ReceiptItems
       context.handle(
         _codeMeta,
         code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    }
+    if (data.containsKey('line_number')) {
+      context.handle(
+        _lineNumberMeta,
+        lineNumber.isAcceptableOrUnknown(data['line_number']!, _lineNumberMeta),
       );
     }
     if (data.containsKey('description')) {
@@ -2092,6 +2110,10 @@ class $ReceiptItemsTable extends ReceiptItems
         DriftSqlType.string,
         data['${effectivePrefix}code'],
       ),
+      lineNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_number'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -2149,6 +2171,12 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
 
   /// Product code; null for manual expenses.
   final String? code;
+
+  /// 1-based position of the line in the original ticket (QR/photo); 1 for a
+  /// manual expense; null for rows saved before this column existed (T-25,
+  /// D-75). Never renumbered when a line is removed; it pairs lines when the
+  /// same note is merged on two phones (T-28).
+  final int? lineNumber;
   final String description;
 
   /// Quantity; real because weighed products are fractional (e.g. 0.996 kg).
@@ -2174,6 +2202,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
     required this.deleted,
     required this.receiptId,
     this.code,
+    this.lineNumber,
     required this.description,
     required this.quantity,
     required this.unit,
@@ -2193,6 +2222,9 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
     map['receipt_id'] = Variable<String>(receiptId);
     if (!nullToAbsent || code != null) {
       map['code'] = Variable<String>(code);
+    }
+    if (!nullToAbsent || lineNumber != null) {
+      map['line_number'] = Variable<int>(lineNumber);
     }
     map['description'] = Variable<String>(description);
     map['quantity'] = Variable<double>(quantity);
@@ -2217,6 +2249,9 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
       deleted: Value(deleted),
       receiptId: Value(receiptId),
       code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      lineNumber: lineNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lineNumber),
       description: Value(description),
       quantity: Value(quantity),
       unit: Value(unit),
@@ -2244,6 +2279,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       receiptId: serializer.fromJson<String>(json['receiptId']),
       code: serializer.fromJson<String?>(json['code']),
+      lineNumber: serializer.fromJson<int?>(json['lineNumber']),
       description: serializer.fromJson<String>(json['description']),
       quantity: serializer.fromJson<double>(json['quantity']),
       unit: serializer.fromJson<String>(json['unit']),
@@ -2266,6 +2302,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
       'deleted': serializer.toJson<bool>(deleted),
       'receiptId': serializer.toJson<String>(receiptId),
       'code': serializer.toJson<String?>(code),
+      'lineNumber': serializer.toJson<int?>(lineNumber),
       'description': serializer.toJson<String>(description),
       'quantity': serializer.toJson<double>(quantity),
       'unit': serializer.toJson<String>(unit),
@@ -2284,6 +2321,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
     bool? deleted,
     String? receiptId,
     Value<String?> code = const Value.absent(),
+    Value<int?> lineNumber = const Value.absent(),
     String? description,
     double? quantity,
     String? unit,
@@ -2299,6 +2337,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
     deleted: deleted ?? this.deleted,
     receiptId: receiptId ?? this.receiptId,
     code: code.present ? code.value : this.code,
+    lineNumber: lineNumber.present ? lineNumber.value : this.lineNumber,
     description: description ?? this.description,
     quantity: quantity ?? this.quantity,
     unit: unit ?? this.unit,
@@ -2318,6 +2357,9 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
       code: data.code.present ? data.code.value : this.code,
+      lineNumber: data.lineNumber.present
+          ? data.lineNumber.value
+          : this.lineNumber,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -2350,6 +2392,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
           ..write('deleted: $deleted, ')
           ..write('receiptId: $receiptId, ')
           ..write('code: $code, ')
+          ..write('lineNumber: $lineNumber, ')
           ..write('description: $description, ')
           ..write('quantity: $quantity, ')
           ..write('unit: $unit, ')
@@ -2370,6 +2413,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
     deleted,
     receiptId,
     code,
+    lineNumber,
     description,
     quantity,
     unit,
@@ -2389,6 +2433,7 @@ class ReceiptItem extends DataClass implements Insertable<ReceiptItem> {
           other.deleted == this.deleted &&
           other.receiptId == this.receiptId &&
           other.code == this.code &&
+          other.lineNumber == this.lineNumber &&
           other.description == this.description &&
           other.quantity == this.quantity &&
           other.unit == this.unit &&
@@ -2406,6 +2451,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
   final Value<bool> deleted;
   final Value<String> receiptId;
   final Value<String?> code;
+  final Value<int?> lineNumber;
   final Value<String> description;
   final Value<double> quantity;
   final Value<String> unit;
@@ -2422,6 +2468,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
     this.deleted = const Value.absent(),
     this.receiptId = const Value.absent(),
     this.code = const Value.absent(),
+    this.lineNumber = const Value.absent(),
     this.description = const Value.absent(),
     this.quantity = const Value.absent(),
     this.unit = const Value.absent(),
@@ -2439,6 +2486,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
     this.deleted = const Value.absent(),
     required String receiptId,
     this.code = const Value.absent(),
+    this.lineNumber = const Value.absent(),
     required String description,
     required double quantity,
     required String unit,
@@ -2465,6 +2513,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
     Expression<bool>? deleted,
     Expression<String>? receiptId,
     Expression<String>? code,
+    Expression<int>? lineNumber,
     Expression<String>? description,
     Expression<double>? quantity,
     Expression<String>? unit,
@@ -2482,6 +2531,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
       if (deleted != null) 'deleted': deleted,
       if (receiptId != null) 'receipt_id': receiptId,
       if (code != null) 'code': code,
+      if (lineNumber != null) 'line_number': lineNumber,
       if (description != null) 'description': description,
       if (quantity != null) 'quantity': quantity,
       if (unit != null) 'unit': unit,
@@ -2502,6 +2552,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
     Value<bool>? deleted,
     Value<String>? receiptId,
     Value<String?>? code,
+    Value<int?>? lineNumber,
     Value<String>? description,
     Value<double>? quantity,
     Value<String>? unit,
@@ -2519,6 +2570,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
       deleted: deleted ?? this.deleted,
       receiptId: receiptId ?? this.receiptId,
       code: code ?? this.code,
+      lineNumber: lineNumber ?? this.lineNumber,
       description: description ?? this.description,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
@@ -2551,6 +2603,9 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
     }
     if (code.present) {
       map['code'] = Variable<String>(code.value);
+    }
+    if (lineNumber.present) {
+      map['line_number'] = Variable<int>(lineNumber.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -2593,6 +2648,7 @@ class ReceiptItemsCompanion extends UpdateCompanion<ReceiptItem> {
           ..write('deleted: $deleted, ')
           ..write('receiptId: $receiptId, ')
           ..write('code: $code, ')
+          ..write('lineNumber: $lineNumber, ')
           ..write('description: $description, ')
           ..write('quantity: $quantity, ')
           ..write('unit: $unit, ')
@@ -5263,6 +5319,7 @@ typedef $$ReceiptItemsTableCreateCompanionBuilder =
       Value<bool> deleted,
       required String receiptId,
       Value<String?> code,
+      Value<int?> lineNumber,
       required String description,
       required double quantity,
       required String unit,
@@ -5281,6 +5338,7 @@ typedef $$ReceiptItemsTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<String> receiptId,
       Value<String?> code,
+      Value<int?> lineNumber,
       Value<String> description,
       Value<double> quantity,
       Value<String> unit,
@@ -5328,6 +5386,11 @@ class $$ReceiptItemsTableFilterComposer
 
   ColumnFilters<String> get code => $composableBuilder(
     column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineNumber => $composableBuilder(
+    column: $table.lineNumber,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5411,6 +5474,11 @@ class $$ReceiptItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lineNumber => $composableBuilder(
+    column: $table.lineNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
@@ -5478,6 +5546,11 @@ class $$ReceiptItemsTableAnnotationComposer
 
   GeneratedColumn<String> get code =>
       $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<int> get lineNumber => $composableBuilder(
+    column: $table.lineNumber,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
@@ -5553,6 +5626,7 @@ class $$ReceiptItemsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> receiptId = const Value.absent(),
                 Value<String?> code = const Value.absent(),
+                Value<int?> lineNumber = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<double> quantity = const Value.absent(),
                 Value<String> unit = const Value.absent(),
@@ -5569,6 +5643,7 @@ class $$ReceiptItemsTableTableManager
                 deleted: deleted,
                 receiptId: receiptId,
                 code: code,
+                lineNumber: lineNumber,
                 description: description,
                 quantity: quantity,
                 unit: unit,
@@ -5587,6 +5662,7 @@ class $$ReceiptItemsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required String receiptId,
                 Value<String?> code = const Value.absent(),
+                Value<int?> lineNumber = const Value.absent(),
                 required String description,
                 required double quantity,
                 required String unit,
@@ -5603,6 +5679,7 @@ class $$ReceiptItemsTableTableManager
                 deleted: deleted,
                 receiptId: receiptId,
                 code: code,
+                lineNumber: lineNumber,
                 description: description,
                 quantity: quantity,
                 unit: unit,

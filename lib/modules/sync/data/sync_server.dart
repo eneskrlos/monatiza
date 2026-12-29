@@ -110,6 +110,11 @@ class SyncServer {
       await _respond(request, HttpStatus.ok, result.response);
     } on SyncAuthException {
       await _respond(request, HttpStatus.unauthorized, '{"error":"auth"}');
+    } on SyncOutdatedPeerException {
+      // Different app/schema version: tell the client with 426 Upgrade
+      // Required so it can show "update both phones" (T-25, D-75). No data
+      // is exchanged.
+      await _respond(request, HttpStatus.upgradeRequired, '{"error":"version"}');
     } on SyncProtocolException {
       await _respond(request, HttpStatus.badRequest, '{"error":"protocol"}');
     } on Object {

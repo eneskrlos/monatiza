@@ -83,6 +83,7 @@ void main() {
     expect(item.totalPriceCents, 2390);
     expect(item.categoryId, 'cat1');
     expect(item.categorySource, 'USER');
+    expect(item.lineNumber, 1); // single manual line is position 1 (T-25)
   });
 
   test('stores blank optional fields as null', () async {

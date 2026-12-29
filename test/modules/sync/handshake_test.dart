@@ -83,4 +83,19 @@ void main() {
       throwsA(isA<SyncProtocolException>()),
     );
   });
+
+  test('a peer on a different protocol version is reported as outdated (T-25)',
+      () async {
+    // A Monatiza app on another schema version declares a different `v`; the
+    // handshake must reject it as outdated (before any data), not as a generic
+    // protocol error, so the user is told to update both phones.
+    await expectLater(
+      handshake.serverRespond(
+        secret: secret,
+        serverDeviceId: serverId,
+        requestJson: '{"v":1,"cnonce":"x","device":"d","proof":"p"}',
+      ),
+      throwsA(isA<SyncOutdatedPeerException>()),
+    );
+  });
 }

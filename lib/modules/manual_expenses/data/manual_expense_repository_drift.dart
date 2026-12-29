@@ -69,6 +69,7 @@ class ManualExpenseRepositoryDrift implements ManualExpenseRepository {
               updatedAt: stamp,
               updatedBy: _device,
               receiptId: receiptId,
+              lineNumber: const Value(1),
               description: description,
               quantity: 1,
               unit: 'UN',

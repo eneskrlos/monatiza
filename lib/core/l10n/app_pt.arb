@@ -337,6 +337,17 @@
   "@reviewInvalidNumber": {
     "description": "Shown when a typed amount cannot be parsed (T-24)."
   },
+  "reviewNameRequired": "Informe o nome do item.",
+  "@reviewNameRequired": {
+    "description": "Shown when the user tries to save an item with an empty name in the edit-values dialog (T-25)."
+  },
+  "reviewItemCode": "Cód.: {code}",
+  "@reviewItemCode": {
+    "description": "Product code shown under an item's name on the review screen (T-25); hidden when there is no code.",
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
   "reviewSumLabel": "Soma dos itens",
   "@reviewSumLabel": {
     "description": "Label for the sum of the line totals (T-24)."
@@ -566,6 +577,10 @@
   "syncFailed": "Falha ao sincronizar com o outro celular.",
   "@syncFailed": {
     "description": "Shown when a peer was found but the secure exchange failed."
+  },
+  "syncOutdated": "Atualize o app nos dois celulares para sincronizar.",
+  "@syncOutdated": {
+    "description": "Shown when the paired phone runs a different app/schema version, so no data is exchanged (T-25)."
   },
   "backupButton": "Exportar backup",
   "@backupButton": {

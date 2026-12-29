@@ -63,14 +63,15 @@ class ReceiptPreparer {
       // (a) product_catalog.
       final catalogId = item.code == null ? null : catalogByCode[item.code];
       if (catalogId != null && leafIds.contains(catalogId)) {
-        rows[i] = _row(item, catalogId, CategorySource.app, null);
+        rows[i] = _row(item, catalogId, CategorySource.app, null,
+            lineNumber: i + 1);
         continue;
       }
 
       // (b) AI suggestion already attached (photo path, AI mode).
       final suggestion = suggestionByIndex[i];
       if (useAi && suggestion != null) {
-        rows[i] = _fromSuggestion(item, suggestion, nameToId);
+        rows[i] = _fromSuggestion(item, suggestion, nameToId, lineNumber: i + 1);
         continue;
       }
 
@@ -104,8 +105,10 @@ class ReceiptPreparer {
     for (final i in pending) {
       final suggestion = results[i];
       rows[i] = suggestion == null
-          ? _row(draft.items[i], reservedCategoryId, CategorySource.ai, null)
-          : _fromSuggestion(draft.items[i], suggestion, nameToId);
+          ? _row(draft.items[i], reservedCategoryId, CategorySource.ai, null,
+              lineNumber: i + 1)
+          : _fromSuggestion(draft.items[i], suggestion, nameToId,
+              lineNumber: i + 1);
     }
   }
 
@@ -121,8 +124,9 @@ class ReceiptPreparer {
       final item = draft.items[i];
       final ruleId = CategoryRuleLookup.match(rules, item.description);
       rows[i] = (ruleId != null && leafIds.contains(ruleId))
-          ? _row(item, ruleId, CategorySource.app, null)
-          : _row(item, reservedCategoryId, CategorySource.app, null);
+          ? _row(item, ruleId, CategorySource.app, null, lineNumber: i + 1)
+          : _row(item, reservedCategoryId, CategorySource.app, null,
+              lineNumber: i + 1);
     }
   }
 
@@ -157,17 +161,20 @@ class ReceiptPreparer {
   ReceiptItemReview _fromSuggestion(
     ReceiptItemDraft item,
     AiCategorySuggestion suggestion,
-    Map<String, String> nameToId,
-  ) {
+    Map<String, String> nameToId, {
+    required int lineNumber,
+  }) {
     final leafId = nameToId[suggestion.category];
     if (leafId != null) {
-      return _row(item, leafId, CategorySource.ai, suggestion.category);
+      return _row(item, leafId, CategorySource.ai, suggestion.category,
+          lineNumber: lineNumber);
     }
     return _row(
       item,
       reservedCategoryId,
       CategorySource.ai,
       suggestion.suggestedNewCategory,
+      lineNumber: lineNumber,
     );
   }
 
@@ -175,10 +182,12 @@ class ReceiptPreparer {
     ReceiptItemDraft item,
     String categoryId,
     CategorySource source,
-    String? aiSuggestedCategory,
-  ) =>
+    String? aiSuggestedCategory, {
+    required int lineNumber,
+  }) =>
       ReceiptItemReview(
         code: item.code,
+        lineNumber: lineNumber,
         description: item.description,
         quantity: item.quantity,
         unit: item.unit,

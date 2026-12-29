@@ -565,6 +565,18 @@ abstract class AppLocalizations {
   /// **'Valor inválido.'**
   String get reviewInvalidNumber;
 
+  /// Shown when the user tries to save an item with an empty name in the edit-values dialog (T-25).
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe o nome do item.'**
+  String get reviewNameRequired;
+
+  /// Product code shown under an item's name on the review screen (T-25); hidden when there is no code.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cód.: {code}'**
+  String reviewItemCode(String code);
+
   /// Label for the sum of the line totals (T-24).
   ///
   /// In pt, this message translates to:
@@ -864,6 +876,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Falha ao sincronizar com o outro celular.'**
   String get syncFailed;
+
+  /// Shown when the paired phone runs a different app/schema version, so no data is exchanged (T-25).
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualize o app nos dois celulares para sincronizar.'**
+  String get syncOutdated;
 
   /// Home button and action that exports the encrypted backup (RF-11).
   ///

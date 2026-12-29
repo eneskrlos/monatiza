@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -163,5 +164,57 @@ void main() {
       ),
       throwsA(isA<SyncUnavailableException>()),
     );
+  });
+
+  test('server returns 426 and records nothing for an older-version client '
+      '(T-25)', () async {
+    // Raw request declaring protocol v1 (an older app): the v3 server must
+    // answer 426 Upgrade Required and NOT record the peer — no data exchanged.
+    final serverPeers = _FakePeers();
+    final server = SyncServer(
+      secretStore: _FakeSecrets(_secretOf(0)),
+      deviceIdentity: _FixedIdentity('server-id'),
+      peerStore: serverPeers,
+    );
+    final port = await server.start();
+    addTearDown(server.stop);
+
+    final http = HttpClient();
+    addTearDown(() => http.close(force: true));
+    final req = await http.postUrl(Uri(
+        scheme: 'http', host: '127.0.0.1', port: port, path: '/sync/handshake'));
+    req.headers.contentType = ContentType.json;
+    req.write('{"v":1,"cnonce":"x","device":"old-client","proof":"p"}');
+    final resp = await req.close();
+    await resp.drain<void>();
+
+    expect(resp.statusCode, HttpStatus.upgradeRequired); // 426
+    expect(serverPeers.ids, isEmpty); // nothing recorded, nothing exchanged
+  });
+
+  test('client reports an outdated peer from 426 and from a v2 400 (T-25)',
+      () async {
+    for (final status in [HttpStatus.upgradeRequired, HttpStatus.badRequest]) {
+      final peer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      peer.listen((r) async {
+        r.response.statusCode = status; // 426 (v3 peer) or 400 (shipped v2)
+        r.response.write('{"error":"version"}');
+        await r.response.close();
+      });
+      addTearDown(() => peer.close(force: true));
+
+      final client = SyncClient(
+        secretStore: _FakeSecrets(_secretOf(0)),
+        deviceIdentity: _FixedIdentity('client-id'),
+        peerStore: _FakePeers(),
+      );
+
+      await expectLater(
+        client.connect(DiscoveredPeer(
+            deviceId: 'peer', host: '127.0.0.1', port: peer.port)),
+        throwsA(isA<SyncOutdatedPeerException>()),
+        reason: 'status $status should map to an outdated peer',
+      );
+    }
   });
 }
