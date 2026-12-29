@@ -2,6 +2,7 @@ import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
 import 'package:monatiza/core/money/money.dart';
+import 'package:monatiza/modules/receipts/domain/access_key.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_ocr_parser.dart'
@@ -141,9 +142,12 @@ class SefazHtmlParser {
   }
 
   String? _parseAccessKey(Document doc) {
+    // Keep letters: since NT 2025.001 the key may be alphanumeric. Normalizing
+    // (strip separators, upper-case) — not `_digits` — so a lettered key is not
+    // mutilated (T-28). The check digit is validated later, on the review
+    // screen, so an unreadable key is not silently dropped here.
     final raw = doc.querySelector('.chave')?.text;
-    final digits = _digits(raw);
-    return digits;
+    return AccessKey.normalize(raw);
   }
 
   /// Reads "Emissão: dd/mm/aaaa HH:MM:SS" and returns ISO 8601 with the

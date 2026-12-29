@@ -15,6 +15,7 @@ export 'domain/receipt_exceptions.dart'
         UnsupportedStateException,
         ReceiptUnavailableException;
 export 'presentation/photo_receipt_screen.dart' show PhotoReceiptScreen;
+export 'presentation/qr_key_scanner_screen.dart' show QrKeyScannerScreen;
 export 'presentation/qr_scanner_screen.dart' show QrScannerScreen;
 export 'presentation/receipt_review_screen.dart'
     show ReceiptReviewScreen, ReceiptReviewArgs;

@@ -577,6 +577,78 @@ abstract class AppLocalizations {
   /// **'Cód.: {code}'**
   String reviewItemCode(String code);
 
+  /// Banner/dialog title when the access key's check digit is invalid (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'A chave de acesso não confere (dígito verificador).'**
+  String get reviewKeyInvalid;
+
+  /// Explanation under the invalid-key banner (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Você pode corrigir a chave, escanear o QR do cupom ou salvar sem chave fiscal.'**
+  String get reviewKeyInvalidHelp;
+
+  /// Button to correct the access key by hand (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir'**
+  String get reviewKeyFix;
+
+  /// Button to re-scan the receipt QR to fix the access key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear QR'**
+  String get reviewKeyScan;
+
+  /// Header of the QR scanner opened to correct the access key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear QR da nota'**
+  String get reviewKeyScanTitle;
+
+  /// Title of the manual access-key correction dialog (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir chave de acesso'**
+  String get reviewKeyDialogTitle;
+
+  /// Label of the access-key field in the correction dialog (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave de acesso (44 caracteres)'**
+  String get reviewKeyField;
+
+  /// Confirm action to save the receipt with no fiscal key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar sem chave fiscal'**
+  String get reviewKeySaveWithout;
+
+  /// Confirmation shown after saving a receipt with no fiscal key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo sem chave fiscal.'**
+  String get reviewKeySavedWithout;
+
+  /// Shown when the re-scanned QR is not a usable NFC-e key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'QR inválido ou de outro ticket. A chave não foi alterada.'**
+  String get reviewKeyQrInvalid;
+
+  /// Confirmation when the scanned key's CNPJ differs from the ticket's (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este QR parece ser de outro ticket. Usar esta chave mesmo assim?'**
+  String get reviewKeyOtherTicket;
+
+  /// Confirmation when the ticket has no CNPJ to compare against the scanned key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'CNPJ da chave: {cnpj}. Usar esta chave?'**
+  String reviewKeyNoTicketCnpj(String cnpj);
+
   /// Label for the sum of the line totals (T-24).
   ///
   /// In pt, this message translates to:

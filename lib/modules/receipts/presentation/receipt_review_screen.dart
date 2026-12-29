@@ -16,9 +16,11 @@ import 'package:monatiza/modules/categories/categories.dart'
         activeLeafCategoriesProvider,
         categoryRepositoryProvider,
         reservedCategoryId;
+import 'package:monatiza/modules/receipts/domain/access_key.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_draft.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
+import 'package:monatiza/modules/receipts/domain/sefaz_endpoints.dart';
 import 'package:monatiza/modules/receipts/presentation/receipt_providers.dart';
 
 /// Arguments passed to the review screen through go_router's `extra`.
@@ -80,6 +82,14 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   /// Whether [_totalCents] is a value read from the ticket (or set by the user).
   late bool _totalKnown;
 
+  /// Access key, editable on this screen (T-28): the QR/AI read may be wrong or
+  /// unreadable. Starts from the draft; the user can correct it by hand or by
+  /// re-scanning the QR. If it stays invalid, the receipt is saved with no key.
+  late String? _accessKey;
+
+  /// Set when the last save dropped an invalid key, to confirm it to the user.
+  bool _savedWithoutKey = false;
+
   final _scroll = ScrollController();
 
   bool _submitting = false;
@@ -90,6 +100,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     _issuedAt = widget.args.draft.issuedAt;
     _totalCents = widget.args.draft.totalCents;
     _totalKnown = widget.args.draft.totalRead;
+    _accessKey = widget.args.draft.accessKey;
     _load();
   }
 
@@ -133,6 +144,13 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
 
   bool _hasMissingPrice(List<ReceiptItemReview> rows) =>
       rows.any((r) => r.priceMissing);
+
+  /// True when there is an access key but its check digit does not validate
+  /// (T-28). A null/blank key is not "invalid" — the receipt simply has no key.
+  bool get _keyInvalid {
+    final key = _accessKey;
+    return key != null && key.trim().isNotEmpty && !AccessKey.isValid(key);
+  }
 
   Map<String, String> _buildOptions(
     List<Category> leaves,
@@ -225,6 +243,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
+              if (_keyInvalid) _keyBanner(l10n),
               _dateRow(l10n),
               for (var i = 0; i < rows.length; i++)
                 KeyedSubtree(
@@ -634,6 +653,136 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
 
   // ── Save ────────────────────────────────────────────────────────────────────
 
+  // ── Access key (T-28) ───────────────────────────────────────────────────
+
+  /// Warning shown when the access key's check digit is invalid: lets the user
+  /// correct the key by hand or re-scan the QR; otherwise the receipt can still
+  /// be saved with no fiscal key.
+  Widget _keyBanner(AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.reviewKeyInvalid,
+            style: TextStyle(
+              color: scheme.onErrorContainer,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.reviewKeyInvalidHelp,
+            style: TextStyle(color: scheme.onErrorContainer),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: FButton(
+                  variant: FButtonVariant.outline,
+                  onPress: () => _fixKey(l10n),
+                  child: Text(l10n.reviewKeyFix),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FButton(
+                  variant: FButtonVariant.outline,
+                  onPress: () => _scanKey(l10n),
+                  child: Text(l10n.reviewKeyScan),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Manual correction: normalize the typed key and keep it. The banner stays
+  /// if it is still invalid; a valid key is checked for an existing receipt.
+  Future<void> _fixKey(AppLocalizations l10n) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) =>
+          _EditKeyDialog(l10n: l10n, initial: _accessKey ?? ''),
+    );
+    if (result == null || !mounted) return;
+    final normalized = AccessKey.normalize(result);
+    setState(() => _accessKey = normalized);
+    await _afterKeyChanged(l10n, normalized);
+  }
+
+  /// Re-scan the ticket QR and replace ONLY the key, keeping the reviewed items
+  /// and total. Validates the official host like the main scanner, takes the
+  /// key from the QR's `p` parameter, and checks the key's CNPJ (positions
+  /// 7–20) against the ticket's before replacing. Cancelling or an unusable QR
+  /// changes nothing (T-28).
+  Future<void> _scanKey(AppLocalizations l10n) async {
+    final raw = await context.push<String>('/escanear-chave');
+    if (raw == null || !mounted) return;
+
+    final Uri uri;
+    try {
+      uri = SefazEndpoints.resolve(raw);
+    } on ReceiptReadException {
+      if (mounted) await _alert(l10n, l10n.reviewKeyQrInvalid);
+      return;
+    }
+    final p = uri.queryParameters['p'];
+    final key = AccessKey.normalize(p?.split('|').first);
+    if (key == null || !AccessKey.isValid(key)) {
+      await _alert(l10n, l10n.reviewKeyQrInvalid);
+      return;
+    }
+
+    // Compare the key's CNPJ with the ticket's, keeping letters (no punctuation).
+    final keyCnpj = AccessKey.cnpjOf(key)!;
+    final ticketCnpj = AccessKey.normalize(widget.args.draft.cnpj);
+    if (ticketCnpj != null) {
+      if (ticketCnpj != keyCnpj) {
+        final ok = await _confirmDialog(
+          l10n,
+          l10n.reviewTitle,
+          l10n.reviewKeyOtherTicket,
+          confirmLabel: l10n.dialogOk,
+        );
+        if (!ok) return;
+      }
+    } else {
+      final ok = await _confirmDialog(
+        l10n,
+        l10n.reviewTitle,
+        l10n.reviewKeyNoTicketCnpj(keyCnpj),
+        confirmLabel: l10n.dialogOk,
+      );
+      if (!ok) return;
+    }
+
+    if (!mounted) return;
+    setState(() => _accessKey = key);
+    await _afterKeyChanged(l10n, key);
+  }
+
+  /// After the key changes, warn (only) when a valid key is already stored.
+  Future<void> _afterKeyChanged(AppLocalizations l10n, String? key) async {
+    if (key == null || !AccessKey.isValid(key)) return;
+    final repo = await ref.read(receiptRepositoryProvider.future);
+    if (!mounted) return;
+    if (await repo.accessKeyExists(key)) {
+      if (!mounted) return;
+      await _alert(l10n, l10n.reviewDuplicate);
+    }
+  }
+
   Future<void> _confirm(
     AppLocalizations l10n,
     List<ReceiptItemReview> rows,
@@ -658,7 +807,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       extractionSource: widget.args.extractionSource,
       merchant: widget.args.draft.merchant,
       cnpj: widget.args.draft.cnpj,
-      accessKey: widget.args.draft.accessKey,
+      accessKey: _accessKey,
       issuedAt: _issuedAt,
       paymentMethod: widget.args.draft.paymentMethod,
       totalCents: _totalCents,
@@ -711,7 +860,37 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       if (!ok) return;
     }
 
-    await _save(l10n, confirmed);
+    // Access key (T-28): save the normalized key when valid. If it is present
+    // but its check digit is invalid and the user did not fix it, confirm and
+    // save with no fiscal key (do not block).
+    var keyToSave = AccessKey.normalize(_accessKey);
+    _savedWithoutKey = false;
+    if (keyToSave != null && !AccessKey.isValid(keyToSave)) {
+      final ok = await _confirmDialog(
+        l10n,
+        l10n.reviewKeyInvalid,
+        l10n.reviewKeyInvalidHelp,
+        confirmLabel: l10n.reviewKeySaveWithout,
+        cancelLabel: l10n.dialogCancel,
+      );
+      if (!ok) return;
+      keyToSave = null;
+      _savedWithoutKey = true;
+    }
+
+    final toSave = ConfirmedReceipt(
+      source: confirmed.source,
+      extractionSource: confirmed.extractionSource,
+      merchant: confirmed.merchant,
+      cnpj: confirmed.cnpj,
+      accessKey: keyToSave,
+      issuedAt: confirmed.issuedAt,
+      paymentMethod: confirmed.paymentMethod,
+      totalCents: confirmed.totalCents,
+      items: confirmed.items,
+    );
+
+    await _save(l10n, toSave);
   }
 
   Future<void> _createCategory(
@@ -746,6 +925,10 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       final repo = await ref.read(receiptRepositoryProvider.future);
       await repo.save(confirmed);
       if (!mounted) return;
+      if (_savedWithoutKey) {
+        await _alert(l10n, l10n.reviewKeySavedWithout);
+        if (!mounted) return;
+      }
       context.go('/');
     } on DuplicateReceiptException {
       if (!mounted) return;
@@ -1016,6 +1199,55 @@ class _NewCategoryDialogState extends State<_NewCategoryDialog> {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
+          child: Text(l10n.saveButton),
+        ),
+      ],
+    );
+  }
+}
+
+/// Manual access-key correction dialog (T-28); owns and disposes its
+/// controller (see [_EditValuesDialog]). Returns the raw typed text (normalized
+/// and validated by the caller) or null on cancel.
+class _EditKeyDialog extends StatefulWidget {
+  const _EditKeyDialog({required this.l10n, required this.initial});
+
+  final AppLocalizations l10n;
+  final String initial;
+
+  @override
+  State<_EditKeyDialog> createState() => _EditKeyDialogState();
+}
+
+class _EditKeyDialogState extends State<_EditKeyDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.reviewKeyDialogTitle),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: TextInputType.visiblePassword,
+        textCapitalization: TextCapitalization.characters,
+        decoration: InputDecoration(labelText: l10n.reviewKeyField),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.dialogCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_ctrl.text),
           child: Text(l10n.saveButton),
         ),
       ],

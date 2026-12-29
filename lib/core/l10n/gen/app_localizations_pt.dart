@@ -291,6 +291,48 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get reviewKeyInvalid =>
+      'A chave de acesso não confere (dígito verificador).';
+
+  @override
+  String get reviewKeyInvalidHelp =>
+      'Você pode corrigir a chave, escanear o QR do cupom ou salvar sem chave fiscal.';
+
+  @override
+  String get reviewKeyFix => 'Corrigir';
+
+  @override
+  String get reviewKeyScan => 'Escanear QR';
+
+  @override
+  String get reviewKeyScanTitle => 'Escanear QR da nota';
+
+  @override
+  String get reviewKeyDialogTitle => 'Corrigir chave de acesso';
+
+  @override
+  String get reviewKeyField => 'Chave de acesso (44 caracteres)';
+
+  @override
+  String get reviewKeySaveWithout => 'Salvar sem chave fiscal';
+
+  @override
+  String get reviewKeySavedWithout => 'Salvo sem chave fiscal.';
+
+  @override
+  String get reviewKeyQrInvalid =>
+      'QR inválido ou de outro ticket. A chave não foi alterada.';
+
+  @override
+  String get reviewKeyOtherTicket =>
+      'Este QR parece ser de outro ticket. Usar esta chave mesmo assim?';
+
+  @override
+  String reviewKeyNoTicketCnpj(String cnpj) {
+    return 'CNPJ da chave: $cnpj. Usar esta chave?';
+  }
+
+  @override
   String get reviewSumLabel => 'Soma dos itens';
 
   @override

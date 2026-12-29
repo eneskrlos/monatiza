@@ -52,17 +52,24 @@ dígitos**, por lo que el patrón general pasa a ser:
 - **26** numéricos: modelo (2) + série (3) + número (9) + tipo de emisión (1) +
   código numérico (8) + **dígito verificador (1)**.
 
-> ⚠️ **Verificación pendiente de fuente oficial.** El formato y el cálculo de abajo
-> provienen de fuentes **secundarias** (bibliotecas y validadores); el intento
-> automático de leer la NT falló (certificado TLS en el portal NF-e, 404 en
-> gov.br). Fuentes oficiales a leer **antes de implementar** (mantener este aviso
-> hasta leer el PDF oficial):
+> ✅/⚠️ **Estado de verificación (actualizado en T-28, Inc 1).** El **módulo 11** y
+> el valor `código ASCII − 48` quedaron **confirmados** y el algoritmo se
+> **implementó y probó** contra cinco claves de ejemplo acordadas con Ernes
+> (numéricas y alfanuméricas, con sus variantes de DV inválido). Un solo
+> algoritmo sirve para ambos tipos de clave. Fuentes oficiales:
 > - **Módulo 11 (DV):** <https://moc.sped.fazenda.pr.gov.br/NFe_NFCe/VisaoGeral.html>
-> - **Clave alfanumérica (NT 2025.001):** <https://www.nfe.fazenda.gov.br/PORTal/exibirArquivo.aspx?conteudo=5ZkvIZt10mQ%3D>
+>   y <http://moc.sped.fazenda.pr.gov.br/NFGAS/TabelasEInformacoes.html> (§4.1; NFGas,
+>   misma regla que la NT Conjunta 2025.001).
+> - **Valor `ASCII − 48` (conversión alfanumérica):** manual del DV del CNPJ
+>   alfanumérico de la Receita Federal —
+>   <https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/documentos-tecnicos/cnpj/manual-dv-cnpj.pdf>.
+> - **NT 2025.001 (formato de la clave):** <https://www.nfe.fazenda.gov.br/PORTal/exibirArquivo.aspx?conteudo=5ZkvIZt10mQ%3D>
+>   (no se pudo abrir automáticamente — certificado TLS en el portal NF-e).
 >
-> Hay que confirmar el formato, el cálculo del DV contra ejemplos reales de claves
-> alfanuméricas, y la **fecha de obligatoriedad** del CNPJ alfanumérico (se
-> menciona julio/2026). Esta verificación es parte de la tarea nueva (§11, D6).
+> **Pendiente:** **probar contra una clave alfanumérica real** (hasta ahora solo
+> se validó contra ejemplos inventados) y confirmar la **fecha de obligatoriedad**
+> del CNPJ alfanumérico (se menciona julio/2026). El código deja esta nota en
+> [`access_key.dart`](../../lib/modules/receipts/domain/access_key.dart).
 
 ### 3.2 Dígito verificador (módulo 11, versión alfanumérica)
 
@@ -86,9 +93,9 @@ Según las fuentes secundarias (a confirmar, §3.1):
 - Un **DV válido no garantiza** que la lectura sea correcta (una letra bien leída
   en lugar de otra puede dar otro DV válido): es una verificación de integridad,
   no de veracidad.
-- **Sin clave** → el valor es **NULL**, nunca `""`. Hoy ya se normaliza así al
-  guardar (`_nullIfBlank`, [receipt_repository_drift.dart:33](../../lib/modules/receipts/data/receipt_repository_drift.dart#L33)) y la columna admite varios NULL por ser `UNIQUE` en SQLite.
-- **Hallazgo a corregir:** [`_parseAccessKey`](../../lib/modules/receipts/data/sefaz_html_parser.dart#L143-L147) hoy hace `_digits(raw)` y **borra las letras**. Con una clave alfanumérica guardaría una clave **mutilada** (32 posiciones en vez de 44). Al soportar el formato nuevo hay que leer la clave **tal cual** (validando longitud y DV), no solo sus dígitos.
+- **Sin clave** → el valor es **NULL**, nunca `""`. Al guardar se normaliza con
+  `AccessKey.normalize` ([receipt_repository_drift.dart:33](../../lib/modules/receipts/data/receipt_repository_drift.dart#L33)), que devuelve NULL cuando no queda nada alfanumérico; la columna admite varios NULL por ser `UNIQUE` en SQLite.
+- **Hallazgo (corregido en T-28, Inc 1):** `_parseAccessKey` hacía `_digits(raw)` y **borraba las letras** (habría guardado una clave mutilada con una clave alfanumérica). Ahora normaliza con `AccessKey.normalize` (quita separadores y pasa a mayúsculas, **conservando las letras**). El DV se valida en la pantalla de revisión; la normalización al guardar vive en el repositorio.
 - **El CNPJ NO pierde las letras** (respuesta a la pregunta 1 de Ernes): a
   diferencia de la clave, [`_parseCnpj`](../../lib/modules/receipts/data/sefaz_html_parser.dart#L132-L141) usa `_clean` (no `_digits`), así que conserva el texto tal cual, **con** su puntuación (p. ej. `12.345.678/0001-99`) y cualquier letra. Por eso la comparación de comercio por CNPJ (§7, D2) debe **normalizarlo** quitando puntos/barra/guion pero **conservando las letras** (no reducir a dígitos). Esto también afecta al `product_catalog`, que casa por `cnpj` exacto: hoy depende de que la SEFAZ devuelva siempre el CNPJ con el mismo formato.
 

@@ -38,12 +38,17 @@ class _UnusedCategorizer implements AiCategorizer {
 class _FakeReceiptRepository implements ReceiptRepository {
   ConfirmedReceipt? last;
   int calls = 0;
+  final Set<String> existing = {};
   @override
   Future<String> save(ConfirmedReceipt receipt) async {
     calls++;
     last = receipt;
     return 'receipt-id';
   }
+
+  @override
+  Future<bool> accessKeyExists(String accessKey) async =>
+      existing.contains(accessKey);
 }
 
 ReceiptDraft _draftFromFixture(String name) {

@@ -12,6 +12,17 @@ void main() {
       File('test/modules/receipts/fixtures/nfce_sefaz_sp.html').readAsStringSync();
   const parser = SefazHtmlParser();
 
+  test('keeps letters in an alphanumeric access key (T-28)', () {
+    // Swap the numeric key for an alphanumeric one (spaced, lower-case) and
+    // confirm the parser no longer drops the letters; it normalizes instead.
+    final alnum = html.replaceAll(
+      '3526 1250 4728 5100 0105 6530 3000 1981 7810 0344 2529',
+      '3526 1212 abc3 4501 de35 6500 1000 0000 0111 2345 6781',
+    );
+    final draft = parser.parse(alnum);
+    expect(draft.accessKey, '35261212ABC34501DE35650010000000011123456781');
+  });
+
   test('parses the 7 items and the total from the SEFAZ fixture', () {
     final draft = parser.parse(html);
 

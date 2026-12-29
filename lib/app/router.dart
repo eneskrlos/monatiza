@@ -61,6 +61,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/escanear-ticket',
         builder: (context, state) => const QrScannerScreen(),
       ),
+      // Scans a QR and returns its raw value (no SEFAZ fetch), to correct an
+      // access key from the review screen (T-28).
+      GoRoute(
+        path: '/escanear-chave',
+        builder: (context, state) => const QrKeyScannerScreen(),
+      ),
       GoRoute(
         path: '/foto-ticket',
         builder: (context, state) => const PhotoReceiptScreen(),
