@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +20,15 @@ class PairDeviceScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final qr = ref.watch(pairingQrDataProvider);
     final alreadyPaired = ref.watch(isPairedProvider).asData?.value ?? false;
+
+    // Generating the QR stores the secret on this phone, so this phone is now
+    // paired ("waiting for the other phone"): go on the air right away so the
+    // other phone can find and reach us without reopening the app (T-26).
+    ref.listen(pairingQrDataProvider, (previous, next) {
+      if (next.hasValue) {
+        unawaited(ref.read(syncPresenceProvider).start());
+      }
+    });
 
     return FScaffold(
       header: FHeader(title: Text(l10n.pairTitle)),

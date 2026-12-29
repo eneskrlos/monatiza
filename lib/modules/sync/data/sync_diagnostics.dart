@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:monatiza/core/sync/device_identity.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
-import 'package:monatiza/modules/sync/data/sync_server.dart';
+import 'package:monatiza/modules/sync/data/sync_presence.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
 import 'package:monatiza/modules/sync/domain/sync_session.dart';
@@ -45,18 +45,18 @@ class DiagStep {
 /// discovery/handshake/exchange code — it does not change the network logic.
 class SyncDiagnostics {
   SyncDiagnostics({
-    required SyncServer server,
+    required SyncPresence presence,
     required SyncDiscovery discovery,
     required SyncClient client,
     required PairingSecretStore secretStore,
     required DeviceIdentity deviceIdentity,
-  })  : _httpServer = server,
+  })  : _reach = presence,
         _lan = discovery,
         _connector = client,
         _secrets = secretStore,
         _identity = deviceIdentity;
 
-  final SyncServer _httpServer;
+  final SyncPresence _reach;
   final SyncDiscovery _lan;
   final SyncClient _connector;
   final PairingSecretStore _secrets;
@@ -71,7 +71,6 @@ class SyncDiagnostics {
     };
     List<DiagStep> snapshot() => DiagStage.values.map((s) => steps[s]!).toList();
 
-    var serverStarted = false;
     try {
       yield snapshot();
 
@@ -94,19 +93,27 @@ class SyncDiagnostics {
       debugPrint('[sync-diag] local IP $ip');
       yield snapshot();
 
-      // 2 — start the local server and advertise it.
+      // 2 — make sure the long-lived server and advertisement are up. Presence
+      // owns them (T-26); the diagnosis only checks them, it never opens or
+      // closes a server of its own.
       steps[DiagStage.advertise] =
           steps[DiagStage.advertise]!._with(DiagStatus.running);
       yield snapshot();
-      final int port;
+      final int? port;
       try {
-        port = await _httpServer.start();
-        serverStarted = true;
-        await _lan.advertise(port: port, deviceId: ownId);
+        await _reach.start();
+        port = _reach.port;
       } catch (e) {
         steps[DiagStage.advertise] = steps[DiagStage.advertise]!
             ._with(DiagStatus.error, detail: _short(e));
         debugPrint('[sync-diag] advertise error: $e');
+        yield snapshot();
+        return;
+      }
+      if (port == null) {
+        steps[DiagStage.advertise] = steps[DiagStage.advertise]!
+            ._with(DiagStatus.error, detail: 'servidor não ativo');
+        debugPrint('[sync-diag] presence not active');
         yield snapshot();
         return;
       }
@@ -216,8 +223,9 @@ class SyncDiagnostics {
       }
       yield snapshot();
     } finally {
-      await _lan.stop();
-      if (serverStarted) await _httpServer.stop();
+      // Nothing to tear down: presence owns the server and the advertisement
+      // (so the diagnosis must not stop them), and each browse stops its own
+      // discovery when its stream is cancelled (T-26).
     }
   }
 

@@ -9,6 +9,7 @@ import 'package:monatiza/modules/sync/data/sync_client.dart';
 import 'package:monatiza/modules/sync/data/sync_diagnostics.dart';
 import 'package:monatiza/modules/sync/data/sync_exchange.dart';
 import 'package:monatiza/modules/sync/data/sync_peer_store_drift.dart';
+import 'package:monatiza/modules/sync/data/sync_presence.dart';
 import 'package:monatiza/modules/sync/data/sync_runner.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
@@ -73,6 +74,19 @@ final syncServerProvider = FutureProvider<SyncServer>((ref) async {
   );
 });
 
+/// Keeps this phone reachable (server + mDNS advertisement) the whole time the
+/// app is in the foreground and paired (T-26, D-76). Kept alive (not
+/// auto-dispose) so the server and advertisement outlive any single screen; the
+/// app root and the pairing screens drive its [SyncPresence.start]/`stop`.
+final syncPresenceProvider = Provider<SyncPresence>((ref) {
+  return SyncPresence(
+    server: () => ref.read(syncServerProvider.future),
+    discovery: ref.watch(syncDiscoveryProvider),
+    secretStore: ref.watch(pairingSecretStoreProvider),
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+  );
+});
+
 /// Connects to a discovered peer, runs the handshake and exchange (RF-10.3/10.4).
 final syncClientProvider = FutureProvider<SyncClient>((ref) async {
   return SyncClient(
@@ -87,7 +101,7 @@ final syncClientProvider = FutureProvider<SyncClient>((ref) async {
 final syncSessionServiceProvider =
     FutureProvider<SyncSessionService>((ref) async {
   return SyncSessionService(
-    server: await ref.watch(syncServerProvider.future),
+    presence: ref.watch(syncPresenceProvider),
     discovery: ref.watch(syncDiscoveryProvider),
     client: await ref.watch(syncClientProvider.future),
     secretStore: ref.watch(pairingSecretStoreProvider),
@@ -99,7 +113,7 @@ final syncSessionServiceProvider =
 /// screen. Reuses the same server/discovery/client as a normal sync.
 final syncDiagnosticsProvider = FutureProvider<SyncDiagnostics>((ref) async {
   return SyncDiagnostics(
-    server: await ref.watch(syncServerProvider.future),
+    presence: ref.watch(syncPresenceProvider),
     discovery: ref.watch(syncDiscoveryProvider),
     client: await ref.watch(syncClientProvider.future),
     secretStore: ref.watch(pairingSecretStoreProvider),

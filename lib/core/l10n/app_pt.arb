@@ -711,6 +711,8 @@
   "@syncDiagCopied": { "description": "Confirmation after copying the diagnosis." },
   "syncDiagHint": "Execute nos dois celulares, na mesma wifi.",
   "@syncDiagHint": { "description": "Hint on the diagnosis screen." },
+  "syncDiagBusy": "Sincronização em andamento. Tente novamente em instantes.",
+  "@syncDiagBusy": { "description": "Shown when a sync is already running and the diagnosis cannot start." },
   "syncDiagLocalNetwork": "Rede local e IP",
   "@syncDiagLocalNetwork": { "description": "Diagnosis stage: local network / IP." },
   "syncDiagAdvertise": "Anúncio na rede (mDNS)",

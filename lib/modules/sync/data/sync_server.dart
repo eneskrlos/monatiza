@@ -12,9 +12,11 @@ import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 import 'package:monatiza/modules/sync/domain/sync_peer_store.dart';
 
-/// Local HTTP server for the sync channel (RF-10.3/10.4). It binds to an
-/// ephemeral port on all interfaces so the peer on the same wifi can reach it;
-/// the advertised port (via bonsoir) is [port].
+/// Local HTTP server for the sync channel (RF-10.3/10.4). It binds on all
+/// interfaces so the peer on the same wifi can reach it; the advertised port
+/// (via bonsoir) is [port]. It prefers the stable [preferredPort] and only falls
+/// back to an ephemeral one when it is taken, so the mDNS record stays valid
+/// across runs (T-26, D-76).
 ///
 ///  * `POST /sync/handshake` authenticates the peer over the shared secret
 ///    (T-14) and opens an in-memory session identified by a token returned to
@@ -52,17 +54,54 @@ class SyncServer {
   final Map<String, _ServerSession> _sessions = {};
   final Random _random = Random.secure();
 
+  /// Stable port preferred by both phones so a stale mDNS record still points at
+  /// a live socket (T-26, D-76). Falls back to an ephemeral port only when busy.
+  static const int preferredPort = 61505;
+
   HttpServer? _server;
+  Future<int>? _starting;
 
   /// The port the server is listening on, or null when stopped.
   int? get port => _server?.port;
 
+  /// Whether the server is bound and listening.
+  bool get isRunning => _server != null;
+
+  /// True while an inbound session with [peerId] is open (handshake done, its
+  /// exchange not finished yet). Used to break a simultaneous-sync tie: if the
+  /// peer is already syncing us as a client, we do not also start as a client
+  /// toward it (T-26).
+  bool isExchangingWith(String peerId) {
+    _sweep();
+    return _sessions.values.any((s) => s.peerDeviceId == peerId);
+  }
+
   /// Binds the server and starts handling requests. Returns the bound port.
-  Future<int> start() async {
-    final server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
-    _server = server;
-    server.listen(_handle);
-    return server.port;
+  ///
+  /// Idempotent: while one socket is already bound (or a bind is in flight) it
+  /// returns that port instead of opening a second socket, so two quick calls
+  /// leave a single listener (T-26).
+  Future<int> start() {
+    final live = _server;
+    if (live != null) return Future<int>.value(live.port);
+    return _starting ??= _bind();
+  }
+
+  Future<int> _bind() async {
+    try {
+      HttpServer server;
+      try {
+        server = await HttpServer.bind(InternetAddress.anyIPv4, preferredPort);
+      } on SocketException {
+        // Port busy (a stale instance, or another app): fall back to ephemeral.
+        server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+      }
+      _server = server;
+      server.listen(_handle);
+      return server.port;
+    } finally {
+      _starting = null;
+    }
   }
 
   Future<void> stop() async {

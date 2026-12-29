@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monatiza/core/sync/device_identity.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
+import 'package:monatiza/modules/sync/data/sync_presence.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
@@ -50,7 +51,9 @@ class _FakePeers implements SyncPeerStore {
 
 /// Advertises as a no-op and never reports a peer.
 class _SilentDiscovery implements SyncDiscovery {
-  final _controller = StreamController<DiscoveredPeer>();
+  // Broadcast so closing it never hangs when nobody is listening (a
+  // single-subscription controller's close() would not complete then).
+  final _controller = StreamController<DiscoveredPeer>.broadcast();
   @override
   Future<void> advertise({required int port, required String deviceId}) async {}
   @override
@@ -69,12 +72,20 @@ void main() {
 
   SyncSessionService build(PairingSecretStore secrets) {
     final peers = _FakePeers();
+    final server = SyncServer(
+      secretStore: secrets,
+      deviceIdentity: DeviceIdentity(),
+      peerStore: peers,
+    );
+    final presence = SyncPresence(
+      server: () async => server,
+      discovery: _SilentDiscovery(),
+      secretStore: secrets,
+      deviceIdentity: DeviceIdentity(),
+    );
+    addTearDown(presence.stop); // owns the server; close it after the test
     return SyncSessionService(
-      server: SyncServer(
-        secretStore: secrets,
-        deviceIdentity: DeviceIdentity(),
-        peerStore: peers,
-      ),
+      presence: presence,
       discovery: _SilentDiscovery(),
       client: SyncClient(
         secretStore: secrets,

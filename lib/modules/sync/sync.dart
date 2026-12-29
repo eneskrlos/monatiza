@@ -36,6 +36,7 @@ export 'presentation/pairing_providers.dart'
         syncDiscoveryProvider,
         syncPeerStoreProvider,
         syncPeersProvider,
+        syncPresenceProvider,
         syncRunnerProvider,
         syncServerProvider,
         syncSessionServiceProvider;

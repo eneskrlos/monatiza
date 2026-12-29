@@ -23,17 +23,30 @@ class _SyncDiagnosticsScreenState extends ConsumerState<SyncDiagnosticsScreen> {
   List<DiagStep> _steps = const [];
   bool _running = false;
   bool _copied = false;
+  bool _busy = false;
 
   Future<void> _run() async {
+    // Share the single sync lock: a diagnosis must not overlap a manual or
+    // automatic sync (they touch the same server and database) — T-26.
+    final runner = ref.read(syncRunnerProvider);
+    if (!runner.tryAcquire()) {
+      setState(() => _busy = true);
+      return;
+    }
     setState(() {
       _running = true;
       _copied = false;
+      _busy = false;
       _steps = const [];
     });
-    final diagnostics = await ref.read(syncDiagnosticsProvider.future);
-    await for (final steps in diagnostics.run()) {
-      if (!mounted) return;
-      setState(() => _steps = steps);
+    try {
+      final diagnostics = await ref.read(syncDiagnosticsProvider.future);
+      await for (final steps in diagnostics.run()) {
+        if (!mounted) return;
+        setState(() => _steps = steps);
+      }
+    } finally {
+      runner.release();
     }
     if (!mounted) return;
     setState(() => _running = false);
@@ -84,6 +97,10 @@ class _SyncDiagnosticsScreenState extends ConsumerState<SyncDiagnosticsScreen> {
           if (_copied) ...[
             const SizedBox(height: 12),
             Text(l10n.syncDiagCopied, textAlign: TextAlign.center),
+          ],
+          if (_busy) ...[
+            const SizedBox(height: 12),
+            Text(l10n.syncDiagBusy, textAlign: TextAlign.center),
           ],
         ],
       ),

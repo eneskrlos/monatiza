@@ -12,7 +12,10 @@ abstract interface class SyncDiscovery {
   /// filtered out.
   Stream<DiscoveredPeer> discover({required String ownDeviceId});
 
-  /// Stops advertising and browsing and releases resources.
+  /// Stops advertising (the broadcast) and releases its resources. Browsing is
+  /// independent: each [discover]/[browseDiagnostic] stream stops its own
+  /// discovery when it is cancelled, so this never cuts an in-flight browse
+  /// (T-26).
   Future<void> stop();
 
   /// Like [discover], but surfaces each mDNS browsing step (found, resolved,

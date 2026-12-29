@@ -593,6 +593,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncDiagHint => 'Execute nos dois celulares, na mesma wifi.';
 
   @override
+  String get syncDiagBusy =>
+      'Sincronização em andamento. Tente novamente em instantes.';
+
+  @override
   String get syncDiagLocalNetwork => 'Rede local e IP';
 
   @override

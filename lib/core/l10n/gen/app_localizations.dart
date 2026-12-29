@@ -1044,6 +1044,12 @@ abstract class AppLocalizations {
   /// **'Execute nos dois celulares, na mesma wifi.'**
   String get syncDiagHint;
 
+  /// Shown when a sync is already running and the diagnosis cannot start.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização em andamento. Tente novamente em instantes.'**
+  String get syncDiagBusy;
+
   /// Diagnosis stage: local network / IP.
   ///
   /// In pt, this message translates to:
