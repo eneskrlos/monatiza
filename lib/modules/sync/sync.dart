@@ -16,6 +16,7 @@ export 'data/sync_runner.dart'
         SyncRunner;
 export 'data/sync_session_service.dart'
     show SyncAttempt, SyncConnected, SyncFailed, SyncNoPeerFound, SyncNotPaired;
+export 'domain/lost_category_warning.dart' show LostCategoryWarning;
 export 'domain/pairing_secret_store.dart' show PairingSecretStore;
 export 'domain/sync_peer_store.dart' show SyncPeerInfo, SyncPeerStore;
 export 'domain/sync_session.dart' show DiscoveredPeer, SecureSession;

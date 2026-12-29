@@ -3,8 +3,10 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/sync/data/sync_runner.dart';
 import 'package:monatiza/modules/sync/data/sync_session_service.dart';
+import 'package:monatiza/modules/sync/domain/lost_category_warning.dart';
 import 'package:monatiza/modules/sync/presentation/pairing_providers.dart';
 
 /// "Sincronizar agora" (RF-10.6): runs one discover → handshake → exchange
@@ -48,6 +50,24 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
         SyncRunFailed() => l10n.syncFailed,
       };
 
+  /// Hand-picked categories a merge could not keep (T-28, D7); empty otherwise.
+  List<LostCategoryWarning> _lostCategories(SyncRun result) =>
+      switch (result) {
+        SyncRunDone(:final attempt) => switch (attempt) {
+            SyncConnected(:final lostCategories) => lostCategories,
+            _ => const [],
+          },
+        _ => const [],
+      };
+
+  String _lostLine(AppLocalizations l10n, LostCategoryWarning w) {
+    final date = w.issuedAt.isEmpty ? '' : BrDate.formatIsoDate(w.issuedAt);
+    final merchant = w.merchant;
+    return (merchant == null || merchant.isEmpty)
+        ? l10n.syncLostCategoryNoMerchant(w.count, date)
+        : l10n.syncLostCategory(w.count, merchant, date);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -66,7 +86,7 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
                 const SizedBox(height: 16),
                 Text(l10n.syncRunning, textAlign: TextAlign.center),
               ] else ...[
-                if (result != null)
+                if (result != null) ...[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 24),
                     child: Text(
@@ -74,6 +94,15 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
                       textAlign: TextAlign.center,
                     ),
                   ),
+                  for (final warning in _lostCategories(result))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        _lostLine(l10n, warning),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
                 FButton(
                   onPress: _run,
                   child: Text(l10n.syncButton),

@@ -684,6 +684,23 @@
   "@syncOutdated": {
     "description": "Shown when the paired phone runs a different app/schema version, so no data is exchanged (T-25)."
   },
+  "syncLostCategory": "Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira: {merchant}, {date}.",
+  "@syncLostCategory": {
+    "description": "Shown after a sync when merging a duplicate ticket could not keep some hand-picked categories (T-28, D7). One line per affected ticket.",
+    "placeholders": {
+      "n": { "type": "int" },
+      "merchant": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "syncLostCategoryNoMerchant": "Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira a compra de {date}.",
+  "@syncLostCategoryNoMerchant": {
+    "description": "Like syncLostCategory but for a surviving receipt with no merchant (e.g. a manual note).",
+    "placeholders": {
+      "n": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
   "backupButton": "Exportar backup",
   "@backupButton": {
     "description": "Home button and action that exports the encrypted backup (RF-11)."

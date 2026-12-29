@@ -3,6 +3,7 @@ import 'package:monatiza/core/database/app_database.dart';
 import 'package:monatiza/core/sync/hlc_clock.dart';
 import 'package:monatiza/modules/sync/data/sync_merge.dart';
 import 'package:monatiza/modules/sync/data/sync_payload.dart';
+import 'package:monatiza/modules/sync/domain/lost_category_warning.dart';
 import 'package:monatiza/modules/sync/domain/sync_peer_store.dart';
 
 /// One phone's side of the incremental exchange (RF-10.4). Reads the rows to send
@@ -46,9 +47,16 @@ class SyncExchange {
 
   /// Merges [incoming] from [peerId] in a single transaction and advances the
   /// receive watermark. Throws if the transaction fails (nothing is committed).
-  Future<void> ingest(String peerId, SyncPayload incoming) async {
-    final maxSeen = await _merge.apply(incoming);
+  /// Returns any hand-picked categories a receipt merge could not keep (T-28,
+  /// D7), to show the user.
+  Future<List<LostCategoryWarning>> ingest(
+    String peerId,
+    SyncPayload incoming,
+  ) async {
+    final outcome = await _merge.apply(incoming);
+    final maxSeen = outcome.watermark;
     if (maxSeen != null) await _peerStore.advanceReceived(peerId, maxSeen);
+    return outcome.lostCategories;
   }
 
   /// Records that [sent] was delivered to [peerId], advancing the send watermark

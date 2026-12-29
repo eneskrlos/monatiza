@@ -29,7 +29,7 @@ Hay dos momentos donde aparece la deduplicación:
 | 4 | Avisar si un **voucher** y una **NFC-e** son la misma compra | **Hay que agregar (T-28)** | No existe. Ver §7 |
 | 5 | **No** guardar NSU ni últimos 4 dígitos | **Ya existe (por diseño)** | El esquema no tiene columnas para NSU ni dígitos de tarjeta; el prompt de IA pide **descartar** "dígitos do cartão / número de autorização / CPF" ([ai_receipt_prompt.dart:18](../../lib/modules/ai/data/ai_receipt_prompt.dart#L18)) |
 | 6 | **Novo gasto** con código **opcional** | **Ya existe** | El gasto manual no escribe `code` (queda NULL); la columna es nullable ([manual_expense_repository_drift.dart:66-80](../../lib/modules/manual_expenses/data/manual_expense_repository_drift.dart#L66-L80), [tables.dart:98-99](../../lib/core/database/tables.dart#L98-L99)) |
-| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart:77-144](../../lib/modules/sync/data/sync_merge.dart#L77-L144). Ver §6. **Conservar categorías manuales del descartado** (D7, §6.1) → T-28 |
+| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart](../../lib/modules/sync/data/sync_merge.dart). Ver §6. **Conservar categorías manuales del descartado** (D7, §6.1) **implementado en T-28 (Inc 3)** |
 | 8 | Aclarar **dónde no se llena** `receipt_item.code` | — (análisis) | Ver §8 |
 | 9 | Sin **hora real** (medianoche) → comparar **por día** | **Hay que agregar (T-28)** | Forma parte del aviso de §3/§7, que todavía no existe. Ver §7 |
 
@@ -209,9 +209,9 @@ agrupa ([sefaz_html_parser.dart:85-130](../../lib/modules/receipts/data/sefaz_ht
 > **Respuesta a la pregunta 2 de Ernes (qué gana hoy y qué pasa con las
 > categorías editadas a mano en el descartado):** gana el ticket de **mejor
 > origen** (`SEFAZ > AI > APP_OCR > MANUAL`) y, a igualdad, el de **menor UUID**;
-> el descartado se borra con sus ítems. **Hoy** las categorías editadas a mano en
-> el descartado **se pierden**; **con D7** (§6.1, trabajo de T-28) el ganador las
-> **conserva**. Detalle abajo.
+> el descartado se borra con sus ítems. Las categorías editadas a mano en el
+> descartado **se conservan** (D7, §6.1, implementado en T-28 Inc 3): el ganador
+> las adopta. Detalle abajo.
 
 Cuando la misma NFC-e se escanea en los dos celulares, hay **dos filas `receipt`
 con `id` (UUID) distinto pero la misma `access_key`**. Al sincronizar:
@@ -240,18 +240,35 @@ el orden de sincronización, y ser **idempotente** al repetirla):
   gana la del **`updated_at` (HLC) más reciente**.
 - **Emparejar** el ítem del perdedor con el del ganador:
   1. por **`line_number`** solo si es **confiable en los dos** (no NULL) **y** los
-     datos del ítem coinciden (código, descripción, cantidad, total);
-  2. si no, por **código + cantidad + total**, y **solo** si hay **una única**
-     coincidencia en el ganador;
+     datos del ítem coinciden (**código** —si ambos lo tienen—, **cantidad**,
+     **total**); **no** se compara la descripción (se puede haber editado el
+     nombre en T-25, y compararla bloquearía pares válidos). Si el `line_number`
+     coincide pero los datos **no**, cae al respaldo;
+  2. si no, por **código + cantidad + total**, y **solo** si la coincidencia es
+     **única en AMBOS** tickets (no solo en el ganador); cada ítem se usa una
+     vez; **códigos distintos nunca emparejan**; uno **con** código y otro **sin**
+     tampoco;
   3. si queda **duda** (varios candidatos, o ninguno fiable), **no se traslada**
-     la categoría y **se avisa a Ernes**.
+     la categoría y **se avisa a Ernes** (solo en pantalla, nunca en logs).
 - **No** se copian ni se suman ítems: solo puede cambiar el `category_id` /
-  `category_source` de un ítem **ya existente** del ganador.
+  `category_source` de un ítem **ya existente** del ganador (que pasa a `USER`).
+- **HLC del cambio:** cuando la categoría cambia de verdad, el ítem del ganador
+  recibe el **sucesor determinista del mayor** de los dos HLC (mismo tiempo y
+  nodo, `counter + 1`; desborde → `physical + 1`, `counter 0`), y `updated_by`
+  = el nodo de ese HLC mayor. Es estrictamente mayor que ambas entradas (gana en
+  el siguiente sync), **idéntico en los dos celulares** (converge) y, como no se
+  aplica si la categoría ya es la misma, **no se re-incrementa** al repetir.
 
-> Esta mejora **todavía no existe** en el merge actual (hoy las ediciones del
-> perdedor se pierden). Es trabajo de **T-28** y depende de `line_number` (T-25).
+> **Implementado en T-28 (Inc 3, 29/12/2026).** Lógica pura en
+> [category_carry_over.dart](../../lib/modules/sync/domain/category_carry_over.dart)
+> (`CategoryCarryOver`), aplicada en una **segunda pasada** del merge
+> ([sync_merge.dart](../../lib/modules/sync/data/sync_merge.dart), tras procesar
+> todas las tablas, dentro de la misma transacción). El aviso viaja hasta la
+> pantalla de sync ([lost_category_warning.dart](../../lib/modules/sync/domain/lost_category_warning.dart)).
+> **Limitación:** el aviso lo ve el celular que corre la UI de sync (cliente); el
+> servidor también aplica la fusión pero no muestra el aviso en esa sesión.
 > El **catálogo de producto** (`product_catalog`, por `cnpj + code`) es un
-> mitigante parcial que ya viaja, pero no reemplaza a D7.
+> mitigante complementario que ya viaja.
 
 **Sin clave fiscal:** esta convergencia automática **solo** aplica cuando hay
 `access_key` válida. Dos tickets **sin clave** (manuales, o fotos sin clave) que

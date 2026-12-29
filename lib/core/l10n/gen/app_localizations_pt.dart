@@ -568,6 +568,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Atualize o app nos dois celulares para sincronizar.';
 
   @override
+  String syncLostCategory(int n, String merchant, String date) {
+    return 'Não foi possível manter $n categoria(s) escolhida(s) à mão. Confira: $merchant, $date.';
+  }
+
+  @override
+  String syncLostCategoryNoMerchant(int n, String date) {
+    return 'Não foi possível manter $n categoria(s) escolhida(s) à mão. Confira a compra de $date.';
+  }
+
+  @override
   String get backupButton => 'Exportar backup';
 
   @override

@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:monatiza/core/database/app_database.dart';
 import 'package:monatiza/core/sync/hlc_clock.dart';
 import 'package:monatiza/modules/sync/data/sync_payload.dart';
+import 'package:monatiza/modules/sync/domain/category_carry_over.dart';
+import 'package:monatiza/modules/sync/domain/lost_category_warning.dart';
 
 /// Merges rows received from the other phone into the local database (RF-10.5).
 ///
@@ -23,6 +25,11 @@ import 'package:monatiza/modules/sync/data/sync_payload.dart';
 /// deleted and its `access_key` cleared (the column is UNIQUE, so the two cannot
 /// coexist; SQLite allows many NULLs). Reports already exclude items whose receipt
 /// is `deleted` (D-62), so the loser's items drop out without extra work.
+///
+/// Hand-picked categories carry over (T-28, D7): after every receipt has been
+/// de-duplicated and all `receipt_item` rows are in place, a second pass copies
+/// the loser's hand-picked (`category_source == USER`) categories onto the
+/// matching survivor items. See [CategoryCarryOver].
 class SyncMerge {
   SyncMerge({
     required AppDatabase db,
@@ -36,11 +43,15 @@ class SyncMerge {
   final HlcClock _hlc;
   final String _ownDeviceId;
 
-  /// Applies [incoming] in one transaction. Returns the greatest `updated_at`
-  /// among the incoming rows (the new receive watermark), or null if empty.
-  Future<String?> apply(SyncPayload incoming) {
+  /// Applies [incoming] in one transaction. The outcome carries the new receive
+  /// watermark (the greatest incoming `updated_at`, or null if empty) and any
+  /// hand-picked categories that a receipt merge could not keep (T-28, D7).
+  Future<MergeOutcome> apply(SyncPayload incoming) {
     return _database.transaction(() async {
       String? maxSeen;
+      // Survivor/loser id pairs from receipt de-duplication, resolved after the
+      // main loop so every receipt_item row is already in the database.
+      final dedups = <_DedupPair>[];
       for (final table in kSyncedTables) {
         final list = incoming.rows[table];
         if (list == null) continue;
@@ -51,13 +62,20 @@ class SyncMerge {
             maxSeen = updatedAt;
           }
           if (table == 'receipt') {
-            await _mergeReceipt(row);
+            final pair = await _mergeReceipt(row);
+            if (pair != null) dedups.add(pair);
           } else {
             await _mergeByIdHlc(table, row);
           }
         }
       }
-      return maxSeen;
+
+      final warnings = <LostCategoryWarning>[];
+      for (final pair in dedups) {
+        final warning = await _carryOverCategories(pair);
+        if (warning != null) warnings.add(warning);
+      }
+      return MergeOutcome(watermark: maxSeen, lostCategories: warnings);
     });
   }
 
@@ -74,7 +92,10 @@ class SyncMerge {
     // else: our copy is newer or equal — ignore.
   }
 
-  Future<void> _mergeReceipt(Map<String, Object?> row) async {
+  /// Merges one receipt row. Returns the survivor/loser pair when it de-duplicated
+  /// two receipts with the same access key (for the deferred category carry-over),
+  /// or null otherwise.
+  Future<_DedupPair?> _mergeReceipt(Map<String, Object?> row) async {
     final id = row['id'] as String;
     final incomingHlc = row['updated_at'] as String;
 
@@ -83,7 +104,7 @@ class SyncMerge {
       // Same receipt id → last-write-wins (edit / delete). access_key never
       // changes after creation, so an update cannot introduce a new collision.
       if (incomingHlc.compareTo(localHlc) > 0) await _update('receipt', row);
-      return;
+      return null;
     }
 
     final accessKey = row['access_key'];
@@ -106,6 +127,7 @@ class SyncMerge {
         if (incomingWins) {
           await _neutralizeReceipt(otherId); // local copy loses
           await _insert('receipt', row);
+          return _DedupPair(survivorId: id, loserId: otherId);
         } else {
           // Incoming loses: store it already neutralized so both phones converge
           // on the same survivor without a UNIQUE(access_key) clash.
@@ -115,12 +137,75 @@ class SyncMerge {
             ..['updated_at'] = _hlc.issue()
             ..['updated_by'] = _ownDeviceId;
           await _insert('receipt', loser);
+          return _DedupPair(survivorId: otherId, loserId: id);
         }
-        return;
       }
     }
 
     await _insert('receipt', row);
+    return null;
+  }
+
+  /// Copies the loser receipt's hand-picked categories onto the matching
+  /// survivor items (T-28, D7). Runs after the whole table loop, so both
+  /// receipts' items are already in the database. Returns a warning when some
+  /// hand-picked category could not be kept, else null.
+  Future<LostCategoryWarning?> _carryOverCategories(_DedupPair pair) async {
+    final survivorItems = await _loadItems(pair.survivorId);
+    final loserItems = await _loadItems(pair.loserId);
+
+    final plan = const CategoryCarryOver().compute(
+      survivorItems: survivorItems,
+      loserItems: loserItems,
+    );
+
+    for (final update in plan.updates) {
+      await _database.customStatement(
+        'UPDATE receipt_item SET category_id = ?, category_source = ?, '
+        'updated_at = ?, updated_by = ? WHERE id = ?',
+        [
+          update.categoryId,
+          'USER',
+          update.updatedAt,
+          update.updatedBy,
+          update.itemId,
+        ],
+      );
+    }
+
+    if (plan.lostCount == 0) return null;
+
+    final receipt = await _database.customSelect(
+      'SELECT merchant, issued_at FROM receipt WHERE id = ?',
+      variables: [Variable<String>(pair.survivorId)],
+    ).getSingleOrNull();
+    return LostCategoryWarning(
+      merchant: receipt?.data['merchant'] as String?,
+      issuedAt: receipt?.data['issued_at'] as String? ?? '',
+      count: plan.lostCount,
+    );
+  }
+
+  Future<List<ItemSnapshot>> _loadItems(String receiptId) async {
+    final rows = await _database.customSelect(
+      'SELECT id, line_number, code, quantity, total_price_cents, '
+      'category_id, category_source, updated_at FROM receipt_item '
+      'WHERE receipt_id = ? AND deleted = 0',
+      variables: [Variable<String>(receiptId)],
+    ).get();
+    return [
+      for (final r in rows)
+        ItemSnapshot(
+          id: r.data['id'] as String,
+          lineNumber: r.data['line_number'] as int?,
+          code: r.data['code'] as String?,
+          quantity: (r.data['quantity'] as num).toDouble(),
+          totalPriceCents: r.data['total_price_cents'] as int,
+          categoryId: r.data['category_id'] as String?,
+          categorySource: r.data['category_source'] as String? ?? '',
+          updatedAt: r.data['updated_at'] as String,
+        ),
+    ];
   }
 
   bool _survivorIsIncoming({
@@ -176,4 +261,23 @@ class SyncMerge {
       [for (final c in columns) row[c], row['id']],
     );
   }
+}
+
+/// The result of [SyncMerge.apply].
+class MergeOutcome {
+  const MergeOutcome({required this.watermark, required this.lostCategories});
+
+  /// The greatest incoming `updated_at` (new receive watermark), or null when
+  /// nothing was received.
+  final String? watermark;
+
+  /// Hand-picked categories a receipt merge could not keep (T-28, D7).
+  final List<LostCategoryWarning> lostCategories;
+}
+
+/// A receipt de-duplication result: [survivorId] kept, [loserId] discarded.
+class _DedupPair {
+  const _DedupPair({required this.survivorId, required this.loserId});
+  final String survivorId;
+  final String loserId;
 }

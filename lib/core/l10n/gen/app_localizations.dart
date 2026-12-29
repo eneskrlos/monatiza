@@ -1002,6 +1002,18 @@ abstract class AppLocalizations {
   /// **'Atualize o app nos dois celulares para sincronizar.'**
   String get syncOutdated;
 
+  /// Shown after a sync when merging a duplicate ticket could not keep some hand-picked categories (T-28, D7). One line per affected ticket.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira: {merchant}, {date}.'**
+  String syncLostCategory(int n, String merchant, String date);
+
+  /// Like syncLostCategory but for a surviving receipt with no merchant (e.g. a manual note).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira a compra de {date}.'**
+  String syncLostCategoryNoMerchant(int n, String date);
+
   /// Home button and action that exports the encrypted backup (RF-11).
   ///
   /// In pt, this message translates to:

@@ -4,6 +4,7 @@ import 'package:monatiza/core/sync/device_identity.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
+import 'package:monatiza/modules/sync/domain/lost_category_warning.dart';
 import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
 import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 
@@ -49,6 +50,7 @@ class SyncSessionService {
         session.peerDeviceId,
         pulled: counts.pulled,
         pushed: counts.pushed,
+        lostCategories: counts.lost,
       );
     } on TimeoutException {
       return const SyncNoPeerFound();
@@ -69,11 +71,19 @@ sealed class SyncAttempt {
 }
 
 /// Synced with the paired peer: [pulled] rows came in, [pushed] went out.
+/// [lostCategories] lists hand-picked categories a receipt merge could not keep
+/// (T-28, D7), to show the user.
 class SyncConnected extends SyncAttempt {
-  const SyncConnected(this.peerDeviceId, {this.pulled = 0, this.pushed = 0});
+  const SyncConnected(
+    this.peerDeviceId, {
+    this.pulled = 0,
+    this.pushed = 0,
+    this.lostCategories = const [],
+  });
   final String peerDeviceId;
   final int pulled;
   final int pushed;
+  final List<LostCategoryWarning> lostCategories;
 }
 
 /// No peer appeared in time (the other phone is off, or the router isolates
