@@ -65,9 +65,21 @@ class _FakePeers implements SyncPeerStore {
     if (current == null || current.compareTo(hlc) < 0) received[deviceId] = hlc;
   }
 
+  final Map<String, String> syncedAt = {};
+
   @override
   Future<List<SyncPeerInfo>> peers() async =>
-      [for (final id in ids) (deviceId: id, name: id)];
+      [for (final id in ids) (deviceId: id, name: id, lastSyncAt: syncedAt[id])];
+
+  @override
+  Stream<List<SyncPeerInfo>> watchPeers() => Stream.value(
+      [for (final id in ids) (deviceId: id, name: id, lastSyncAt: syncedAt[id])]);
+
+  @override
+  Future<void> markSynced(String deviceId, String isoAt) async {
+    if (!ids.contains(deviceId)) ids.add(deviceId);
+    syncedAt[deviceId] = isoAt;
+  }
 
   @override
   Future<void> rename(String deviceId, String name) async {}

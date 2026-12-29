@@ -14,6 +14,24 @@ abstract interface class SyncDiscovery {
 
   /// Stops advertising and browsing and releases resources.
   Future<void> stop();
+
+  /// Like [discover], but surfaces each mDNS browsing step (found, resolved,
+  /// resolve-failed) instead of only final resolved peers, for the T-26
+  /// diagnosis screen. Carries nothing sensitive.
+  Stream<SyncDiscoveryEvent> browseDiagnostic({required String ownDeviceId});
+}
+
+/// A step of the diagnostic browse (T-26).
+enum SyncDiscoveryPhase { browsing, serviceFound, serviceResolved, resolveFailed }
+
+/// One diagnostic browsing event. [peer] is set only on [serviceResolved];
+/// [detail] is a short, non-sensitive note (never a secret or QR content).
+class SyncDiscoveryEvent {
+  const SyncDiscoveryEvent(this.phase, {this.peer, this.detail});
+
+  final SyncDiscoveryPhase phase;
+  final DiscoveredPeer? peer;
+  final String? detail;
 }
 
 /// mDNS service type for the household sync (RF-10.2).

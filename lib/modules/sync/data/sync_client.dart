@@ -118,6 +118,9 @@ class SyncClient {
 
     final lost = await exchange.ingest(peerId, incoming);
     await exchange.markSent(peerId, outgoing);
+    // Record the successful round-trip for the pairing status (T-26). Pure
+    // bookkeeping; it does not touch the sync watermarks.
+    await _peerBook.markSynced(peerId, DateTime.now().toIso8601String());
 
     return (
       pulled: incoming.rowCount,

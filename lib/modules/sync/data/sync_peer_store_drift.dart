@@ -29,8 +29,36 @@ class SyncPeerStoreDrift implements SyncPeerStore {
   @override
   Future<List<SyncPeerInfo>> peers() async {
     final rows = await _db.select(_db.syncPeers).get();
-    return [for (final r in rows) (deviceId: r.deviceId, name: r.name)];
+    return [for (final r in rows) _toInfo(r)];
   }
+
+  @override
+  Stream<List<SyncPeerInfo>> watchPeers() {
+    return _db.select(_db.syncPeers).watch().map(
+          (rows) => [for (final r in rows) _toInfo(r)],
+        );
+  }
+
+  @override
+  Future<void> markSynced(String deviceId, String isoAt) async {
+    final existing = await _row(deviceId);
+    if (existing == null) {
+      await _db.into(_db.syncPeers).insert(
+            SyncPeersCompanion.insert(
+              deviceId: deviceId,
+              name: deviceId,
+              lastSyncAt: Value(isoAt),
+            ),
+          );
+      return;
+    }
+    await (_db.update(_db.syncPeers)
+          ..where((t) => t.deviceId.equals(deviceId)))
+        .write(SyncPeersCompanion(lastSyncAt: Value(isoAt)));
+  }
+
+  SyncPeerInfo _toInfo(SyncPeer r) =>
+      (deviceId: r.deviceId, name: r.name, lastSyncAt: r.lastSyncAt);
 
   @override
   Future<void> rename(String deviceId, String name) async {

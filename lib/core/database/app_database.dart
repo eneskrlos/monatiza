@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
       : super(openEncryptedDatabase(loadKey));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +49,15 @@ class AppDatabase extends _$AppDatabase {
             await transaction(() async {
               if (!await _hasColumn('receipt_item', 'line_number')) {
                 await m.addColumn(receiptItems, receiptItems.lineNumber);
+              }
+            });
+          }
+          // v3 -> v4: add sync_peer.last_sync_at for the pairing status (T-26).
+          // Device-local table, no foreign keys; defensive like the v3 step.
+          if (from < 4) {
+            await transaction(() async {
+              if (!await _hasColumn('sync_peer', 'last_sync_at')) {
+                await m.addColumn(syncPeers, syncPeers.lastSyncAt);
               }
             });
           }

@@ -43,7 +43,10 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
     setState(() => _state = const AsyncValue.loading());
 
     try {
-      await ref.read(pairingServiceProvider).acceptScannedQr(raw);
+      final peerId = await ref.read(pairingServiceProvider).acceptScannedQr(raw);
+      // Register the peer provisionally so it shows as "Vinculado, ainda não
+      // sincronizado" from the start (T-26). Idempotent; not an authentication.
+      await ref.read(syncPeerStoreProvider).recordPeer(peerId);
       ref.invalidate(isPairedProvider);
       if (!mounted) return;
       setState(() => _state = const AsyncValue.data(null));

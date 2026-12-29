@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bonsoir/bonsoir.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
 import 'package:monatiza/modules/sync/domain/sync_session.dart';
@@ -47,6 +48,50 @@ class BonsoirSyncDiscovery implements SyncDiscovery {
         if (peer != null) yield peer;
       }
     }
+  }
+
+  @override
+  Stream<SyncDiscoveryEvent> browseDiagnostic({
+    required String ownDeviceId,
+  }) async* {
+    final discovery = BonsoirDiscovery(type: kSyncServiceType);
+    _discovery = discovery;
+    await discovery.initialize();
+    await discovery.start();
+    debugPrint('[sync-diag] browsing $kSyncServiceType');
+    yield const SyncDiscoveryEvent(SyncDiscoveryPhase.browsing);
+
+    final events = discovery.eventStream;
+    if (events == null) return;
+
+    await for (final event in events) {
+      if (event is BonsoirDiscoveryServiceFoundEvent) {
+        final device = event.service.attributes['device'];
+        if (device == ownDeviceId) continue; // our own advertisement
+        debugPrint('[sync-diag] found name=${event.service.name} '
+            'dev=${_short(device)}');
+        yield SyncDiscoveryEvent(SyncDiscoveryPhase.serviceFound,
+            detail: _short(device));
+        // Resolution fills in host addresses and port (resolve() is called).
+        await event.service.resolve(discovery.serviceResolver);
+      } else if (event is BonsoirDiscoveryServiceResolvedEvent) {
+        final peer = _toPeer(event.service, ownDeviceId);
+        if (peer == null) continue;
+        debugPrint('[sync-diag] resolved host=${peer.host} port=${peer.port}');
+        yield SyncDiscoveryEvent(SyncDiscoveryPhase.serviceResolved, peer: peer);
+      } else if (event is BonsoirDiscoveryServiceResolveFailedEvent) {
+        debugPrint('[sync-diag] resolve failed');
+        yield const SyncDiscoveryEvent(SyncDiscoveryPhase.resolveFailed,
+            detail: 'resolve failed');
+      }
+    }
+  }
+
+  /// Short, non-sensitive label for a device id (a UUID travels in plaintext on
+  /// the LAN already; this only keeps the diagnostic screen tidy).
+  String _short(String? deviceId) {
+    if (deviceId == null || deviceId.isEmpty) return '?';
+    return deviceId.length <= 8 ? deviceId : '${deviceId.substring(0, 8)}…';
   }
 
   DiscoveredPeer? _toPeer(BonsoirService service, String ownDeviceId) {

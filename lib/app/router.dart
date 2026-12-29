@@ -91,6 +91,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SyncTestScreen(),
       ),
       GoRoute(
+        path: '/sincronizar-diagnostico',
+        builder: (context, state) => const SyncDiagnosticsScreen(),
+      ),
+      GoRoute(
         path: '/exportar-backup',
         builder: (context, state) => const BackupScreen(),
       ),

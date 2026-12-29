@@ -17,7 +17,11 @@ import 'package:monatiza/modules/ai/ai.dart'
         aiManualSwitchProvider;
 import 'package:monatiza/modules/settings/presentation/config_screen.dart';
 import 'package:monatiza/modules/sync/sync.dart'
-    show SyncPeerInfo, syncPeersProvider;
+    show SyncPeerInfo, isPairedProvider, syncPeersProvider;
+
+/// A peer that has already synced (so its rename row is shown).
+SyncPeerInfo _syncedPeer(String name) =>
+    (deviceId: 'peer-1', name: name, lastSyncAt: '2026-12-29T10:30:00');
 
 const _quota = AiQuota(used: 3);
 const _enabled = AiAvailability(mode: AiMode.enabled, quota: _quota);
@@ -52,6 +56,7 @@ Widget _localized(Widget home, {bool dark = false}) => MaterialApp(
 Widget _harness({
   String name = 'Ernesto',
   List<SyncPeerInfo> peers = const [],
+  bool isPaired = false,
   AiAvailability availability = _enabled,
   AiManualSwitch? manualSwitch,
   bool dark = false,
@@ -62,7 +67,8 @@ Widget _harness({
     overrides: [
       currentUserNameProvider.overrideWith((ref) async => name),
       aiAvailabilityProvider.overrideWith((ref) async => availability),
-      syncPeersProvider.overrideWith((ref) async => peers),
+      syncPeersProvider.overrideWith((ref) => Stream.value(peers)),
+      isPairedProvider.overrideWith((ref) async => isPaired),
       if (manualSwitch != null)
         aiManualSwitchProvider.overrideWithValue(manualSwitch),
     ],
@@ -102,7 +108,8 @@ Widget _routerHarness() {
     overrides: [
       currentUserNameProvider.overrideWith((ref) async => 'Ernesto'),
       aiAvailabilityProvider.overrideWith((ref) async => _enabled),
-      syncPeersProvider.overrideWith((ref) async => const <SyncPeerInfo>[]),
+      syncPeersProvider.overrideWith((ref) => Stream.value(const [])),
+      isPairedProvider.overrideWith((ref) async => false),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -124,7 +131,8 @@ Future<AppLocalizations> _l10n() =>
 void main() {
   testWidgets('shows the four groups and all their rows', (tester) async {
     await tester.pumpWidget(_harness(
-      peers: const [(deviceId: 'peer-1', name: 'Celular da Ana')],
+      peers: [_syncedPeer('Celular da Ana')],
+      isPaired: true,
     ));
     await tester.pump(); // resolve the overridden futures
 
@@ -165,7 +173,7 @@ void main() {
   testWidgets('lists a linked phone with its name and a rename action',
       (tester) async {
     await tester.pumpWidget(
-      _harness(peers: const [(deviceId: 'peer-1', name: 'Celular da Ana')]),
+      _harness(peers: [_syncedPeer('Celular da Ana')], isPaired: true),
     );
     await tester.pump();
 
@@ -173,6 +181,30 @@ void main() {
     expect(find.text('Celular da Ana'), findsOneWidget);
     expect(find.text(l10n.configRename), findsOneWidget);
     expect(find.text(l10n.configNoPeers), findsNothing);
+  });
+
+  testWidgets('paired but no peer yet shows "waiting for the other phone"',
+      (tester) async {
+    await tester.pumpWidget(_harness(isPaired: true));
+    await tester.pump();
+
+    final l10n = await _l10n();
+    expect(find.text(l10n.configPairingWaiting), findsOneWidget);
+    expect(find.text(l10n.configNoPeers), findsNothing);
+  });
+
+  testWidgets('a scanned-but-unsynced peer shows "linked, not synced yet"',
+      (tester) async {
+    await tester.pumpWidget(_harness(
+      peers: const [(deviceId: 'peer-1', name: 'peer-1', lastSyncAt: null)],
+      isPaired: true,
+    ));
+    await tester.pump();
+
+    final l10n = await _l10n();
+    expect(find.text(l10n.configPairingLinkedNotSynced), findsOneWidget);
+    // No rename row before the first sync.
+    expect(find.text(l10n.configRename), findsNothing);
   });
 
   testWidgets('each navigation row opens its screen', (tester) async {
@@ -240,7 +272,8 @@ void main() {
   testWidgets('nothing overflows at 360 width with 130% text (light)',
       (tester) async {
     await tester.pumpWidget(_harness(
-      peers: const [(deviceId: 'peer-1', name: 'Celular da família toda')],
+      peers: [_syncedPeer('Celular da família toda')],
+      isPaired: true,
       size: const Size(360, 900),
       textScale: 1.3,
     ));
@@ -251,7 +284,8 @@ void main() {
   testWidgets('nothing overflows at 360 width with 130% text (dark)',
       (tester) async {
     await tester.pumpWidget(_harness(
-      peers: const [(deviceId: 'peer-1', name: 'Celular da família toda')],
+      peers: [_syncedPeer('Celular da família toda')],
+      isPaired: true,
       size: const Size(360, 900),
       textScale: 1.3,
       dark: true,
@@ -269,7 +303,8 @@ void main() {
         overrides: [
           currentUserNameProvider.overrideWith((ref) async => 'Ernesto'),
           aiAvailabilityProvider.overrideWith((ref) async => _enabled),
-          syncPeersProvider.overrideWith((ref) async => const <SyncPeerInfo>[]),
+          syncPeersProvider.overrideWith((ref) => Stream.value(const [])),
+          isPairedProvider.overrideWith((ref) async => false),
         ],
         child: _localized(
           MediaQuery(

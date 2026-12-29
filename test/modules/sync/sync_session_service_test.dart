@@ -41,6 +41,10 @@ class _FakePeers implements SyncPeerStore {
   @override
   Future<List<SyncPeerInfo>> peers() async => const [];
   @override
+  Stream<List<SyncPeerInfo>> watchPeers() => Stream.value(const []);
+  @override
+  Future<void> markSynced(String deviceId, String isoAt) async {}
+  @override
   Future<void> rename(String deviceId, String name) async {}
 }
 
@@ -52,6 +56,9 @@ class _SilentDiscovery implements SyncDiscovery {
   @override
   Stream<DiscoveredPeer> discover({required String ownDeviceId}) =>
       _controller.stream;
+  @override
+  Stream<SyncDiscoveryEvent> browseDiagnostic({required String ownDeviceId}) =>
+      const Stream.empty();
   @override
   Future<void> stop() async => _controller.close();
 }

@@ -158,6 +158,10 @@ class SyncServer {
         aad: utf8.encode(token),
       );
       _sessions.remove(token); // single use; a retry re-handshakes
+      // Record the successful round-trip for the pairing status (T-26). Pure
+      // bookkeeping; it does not touch the sync watermarks.
+      await _peerBook.markSynced(
+          session.peerDeviceId, DateTime.now().toIso8601String());
       await _respond(request, HttpStatus.ok, responseSealed,
           contentType: ContentType.text);
     } on SyncAuthException {

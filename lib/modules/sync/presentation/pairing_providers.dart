@@ -6,6 +6,7 @@ import 'package:monatiza/modules/sync/data/bonsoir_sync_discovery.dart';
 import 'package:monatiza/modules/sync/data/pairing_service.dart';
 import 'package:monatiza/modules/sync/data/secure_pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
+import 'package:monatiza/modules/sync/data/sync_diagnostics.dart';
 import 'package:monatiza/modules/sync/data/sync_exchange.dart';
 import 'package:monatiza/modules/sync/data/sync_peer_store_drift.dart';
 import 'package:monatiza/modules/sync/data/sync_runner.dart';
@@ -94,6 +95,18 @@ final syncSessionServiceProvider =
   );
 });
 
+/// Walks the LAN sync one stage at a time for the temporary T-26 diagnosis
+/// screen. Reuses the same server/discovery/client as a normal sync.
+final syncDiagnosticsProvider = FutureProvider<SyncDiagnostics>((ref) async {
+  return SyncDiagnostics(
+    server: await ref.watch(syncServerProvider.future),
+    discovery: ref.watch(syncDiscoveryProvider),
+    client: await ref.watch(syncClientProvider.future),
+    secretStore: ref.watch(pairingSecretStoreProvider),
+    deviceIdentity: ref.watch(deviceIdentityProvider),
+  );
+});
+
 /// Guards sync attempts so a manual run and the automatic on-open run never
 /// overlap (RF-10.6, T-17). Kept alive (not auto-dispose) so its in-progress
 /// flag is shared across the whole app.
@@ -103,7 +116,9 @@ final syncRunnerProvider = Provider<SyncRunner>((ref) {
   );
 });
 
-/// The known peers with their editable local names (T-17).
-final syncPeersProvider = FutureProvider<List<SyncPeerInfo>>((ref) {
-  return ref.watch(syncPeerStoreProvider).peers();
+/// The known peers with their editable local names (T-17). Reactive: it
+/// re-emits whenever `sync_peer` changes — a scan, a rename or a completed sync
+/// — so Settings stays in step without a manual refresh (T-26, like T-23).
+final syncPeersProvider = StreamProvider<List<SyncPeerInfo>>((ref) {
+  return ref.watch(syncPeerStoreProvider).watchPeers();
 });

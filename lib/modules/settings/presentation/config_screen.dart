@@ -9,8 +9,15 @@ import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/core/ui/brand_colors.dart';
 import 'package:monatiza/modules/ai/ai.dart'
     show AiAvailability, AiMode, aiAvailabilityProvider, aiManualSwitchProvider;
+import 'package:monatiza/core/time/br_date.dart';
 import 'package:monatiza/modules/sync/sync.dart'
-    show syncPeerStoreProvider, syncPeersProvider;
+    show
+        PairingStatus,
+        isPairedProvider,
+        lastSyncAtOf,
+        pairingStatusOf,
+        syncPeerStoreProvider,
+        syncPeersProvider;
 
 /// Configurações (T-17 + T-20 redesign): four grouped cards — this phone, AI
 /// mode, linked phones and data. Only the presentation changed in T-20; the
@@ -24,6 +31,7 @@ class ConfigScreen extends ConsumerWidget {
     final name = ref.watch(currentUserNameProvider);
     final availability = ref.watch(aiAvailabilityProvider);
     final peers = ref.watch(syncPeersProvider);
+    final isPaired = ref.watch(isPairedProvider);
 
     return FScaffold(
       childPad: false,
@@ -79,21 +87,31 @@ class ConfigScreen extends ConsumerWidget {
                   peers.when(
                     loading: () => const _Row.placeholder(),
                     error: (_, _) => const _Row.placeholder(),
-                    data: (list) => list.isEmpty
-                        ? _PlainTextRow(l10n.configNoPeers)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final p in list)
-                                _Row(
-                                  icon: FLucideIcons.smartphone,
-                                  title: p.name,
-                                  onTap: () => _editPeerName(
-                                      context, ref, l10n, p.deviceId, p.name),
-                                  trailing: _TextAction(l10n.configRename),
-                                ),
-                            ],
-                          ),
+                    data: (list) {
+                      final paired = isPaired.asData?.value;
+                      if (paired == null) return const _Row.placeholder();
+                      final status =
+                          pairingStatusOf(isPaired: paired, peers: list);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _PlainTextRow(
+                              _statusText(l10n, status, lastSyncAtOf(list))),
+                          // Rename is only offered once a peer has actually
+                          // synced (before that its name is just its device id).
+                          if (status == PairingStatus.synced)
+                            for (final p
+                                in list.where((p) => p.lastSyncAt != null))
+                              _Row(
+                                icon: FLucideIcons.smartphone,
+                                title: p.name,
+                                onTap: () => _editPeerName(
+                                    context, ref, l10n, p.deviceId, p.name),
+                                trailing: _TextAction(l10n.configRename),
+                              ),
+                        ],
+                      );
+                    },
                   ),
                   _Row(
                     icon: FLucideIcons.link,
@@ -151,6 +169,29 @@ class ConfigScreen extends ConsumerWidget {
     ref.invalidate(currentUserNameProvider);
   }
 
+  /// The pairing status line shown in Settings (T-26).
+  String _statusText(
+    AppLocalizations l10n,
+    PairingStatus status,
+    String? lastSyncAt,
+  ) {
+    switch (status) {
+      case PairingStatus.notPaired:
+        return l10n.configNoPeers;
+      case PairingStatus.waitingForPeer:
+        return l10n.configPairingWaiting;
+      case PairingStatus.pairedNotSynced:
+        return l10n.configPairingLinkedNotSynced;
+      case PairingStatus.synced:
+        final at = lastSyncAt == null ? null : DateTime.tryParse(lastSyncAt);
+        if (at == null) return l10n.configPairingLinkedNotSynced;
+        final date = BrDate.formatDate(at);
+        final time =
+            '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+        return l10n.configPairingSynced(date, time);
+    }
+  }
+
   Future<void> _editPeerName(
     BuildContext context,
     WidgetRef ref,
@@ -161,7 +202,7 @@ class ConfigScreen extends ConsumerWidget {
     final value = await _nameDialog(context, l10n, current);
     if (value == null || value.isEmpty) return;
     await ref.read(syncPeerStoreProvider).rename(deviceId, value);
-    ref.invalidate(syncPeersProvider);
+    // syncPeersProvider is a stream now — it refreshes on its own (T-26).
   }
 
   Future<String?> _nameDialog(

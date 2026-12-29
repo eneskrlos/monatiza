@@ -578,6 +578,54 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get syncDiagTitle => 'Diagnóstico de sincronização';
+
+  @override
+  String get syncDiagRun => 'Executar diagnóstico';
+
+  @override
+  String get syncDiagCopy => 'Copiar diagnóstico';
+
+  @override
+  String get syncDiagCopied => 'Diagnóstico copiado.';
+
+  @override
+  String get syncDiagHint => 'Execute nos dois celulares, na mesma wifi.';
+
+  @override
+  String get syncDiagLocalNetwork => 'Rede local e IP';
+
+  @override
+  String get syncDiagAdvertise => 'Anúncio na rede (mDNS)';
+
+  @override
+  String get syncDiagDiscovery => 'Descoberta do outro celular';
+
+  @override
+  String get syncDiagResolution => 'Resolução de IP/porta';
+
+  @override
+  String get syncDiagTcp => 'Conexão TCP';
+
+  @override
+  String get syncDiagHandshake => 'Handshake';
+
+  @override
+  String get syncDiagExchange => 'Troca de dados';
+
+  @override
+  String get syncDiagPending => 'pendente';
+
+  @override
+  String get syncDiagRunning => 'em andamento';
+
+  @override
+  String get syncDiagOk => 'ok';
+
+  @override
+  String get syncDiagError => 'erro';
+
+  @override
   String get backupButton => 'Exportar backup';
 
   @override
@@ -629,6 +677,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get configNoPeers => 'Nenhum celular vinculado ainda.';
+
+  @override
+  String get configPairingWaiting => 'Aguardando o outro celular.';
+
+  @override
+  String get configPairingLinkedNotSynced =>
+      'Vinculado, ainda não sincronizado.';
+
+  @override
+  String configPairingSynced(String date, String time) {
+    return 'Sincronizado em $date, $time.';
+  }
 
   @override
   String get configRename => 'Renomear';

@@ -4123,12 +4123,24 @@ class $SyncPeersTable extends SyncPeers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncAt = GeneratedColumn<String>(
+    'last_sync_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     deviceId,
     name,
     lastHlcSent,
     lastHlcReceived,
+    lastSyncAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4176,6 +4188,15 @@ class $SyncPeersTable extends SyncPeers
         ),
       );
     }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4201,6 +4222,10 @@ class $SyncPeersTable extends SyncPeers
         DriftSqlType.string,
         data['${effectivePrefix}last_hlc_received'],
       ),
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_sync_at'],
+      ),
     );
   }
 
@@ -4215,11 +4240,16 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
   final String name;
   final String? lastHlcSent;
   final String? lastHlcReceived;
+
+  /// ISO 8601 of the last successful handshake + exchange with this peer; null
+  /// until the first one. Drives the pairing status shown in Settings (T-26).
+  final String? lastSyncAt;
   const SyncPeer({
     required this.deviceId,
     required this.name,
     this.lastHlcSent,
     this.lastHlcReceived,
+    this.lastSyncAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4231,6 +4261,9 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
     }
     if (!nullToAbsent || lastHlcReceived != null) {
       map['last_hlc_received'] = Variable<String>(lastHlcReceived);
+    }
+    if (!nullToAbsent || lastSyncAt != null) {
+      map['last_sync_at'] = Variable<String>(lastSyncAt);
     }
     return map;
   }
@@ -4245,6 +4278,9 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
       lastHlcReceived: lastHlcReceived == null && nullToAbsent
           ? const Value.absent()
           : Value(lastHlcReceived),
+      lastSyncAt: lastSyncAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncAt),
     );
   }
 
@@ -4258,6 +4294,7 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
       name: serializer.fromJson<String>(json['name']),
       lastHlcSent: serializer.fromJson<String?>(json['lastHlcSent']),
       lastHlcReceived: serializer.fromJson<String?>(json['lastHlcReceived']),
+      lastSyncAt: serializer.fromJson<String?>(json['lastSyncAt']),
     );
   }
   @override
@@ -4268,6 +4305,7 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
       'name': serializer.toJson<String>(name),
       'lastHlcSent': serializer.toJson<String?>(lastHlcSent),
       'lastHlcReceived': serializer.toJson<String?>(lastHlcReceived),
+      'lastSyncAt': serializer.toJson<String?>(lastSyncAt),
     };
   }
 
@@ -4276,6 +4314,7 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
     String? name,
     Value<String?> lastHlcSent = const Value.absent(),
     Value<String?> lastHlcReceived = const Value.absent(),
+    Value<String?> lastSyncAt = const Value.absent(),
   }) => SyncPeer(
     deviceId: deviceId ?? this.deviceId,
     name: name ?? this.name,
@@ -4283,6 +4322,7 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
     lastHlcReceived: lastHlcReceived.present
         ? lastHlcReceived.value
         : this.lastHlcReceived,
+    lastSyncAt: lastSyncAt.present ? lastSyncAt.value : this.lastSyncAt,
   );
   SyncPeer copyWithCompanion(SyncPeersCompanion data) {
     return SyncPeer(
@@ -4294,6 +4334,9 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
       lastHlcReceived: data.lastHlcReceived.present
           ? data.lastHlcReceived.value
           : this.lastHlcReceived,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
     );
   }
 
@@ -4303,13 +4346,15 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
           ..write('deviceId: $deviceId, ')
           ..write('name: $name, ')
           ..write('lastHlcSent: $lastHlcSent, ')
-          ..write('lastHlcReceived: $lastHlcReceived')
+          ..write('lastHlcReceived: $lastHlcReceived, ')
+          ..write('lastSyncAt: $lastSyncAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(deviceId, name, lastHlcSent, lastHlcReceived);
+  int get hashCode =>
+      Object.hash(deviceId, name, lastHlcSent, lastHlcReceived, lastSyncAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4317,7 +4362,8 @@ class SyncPeer extends DataClass implements Insertable<SyncPeer> {
           other.deviceId == this.deviceId &&
           other.name == this.name &&
           other.lastHlcSent == this.lastHlcSent &&
-          other.lastHlcReceived == this.lastHlcReceived);
+          other.lastHlcReceived == this.lastHlcReceived &&
+          other.lastSyncAt == this.lastSyncAt);
 }
 
 class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
@@ -4325,12 +4371,14 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
   final Value<String> name;
   final Value<String?> lastHlcSent;
   final Value<String?> lastHlcReceived;
+  final Value<String?> lastSyncAt;
   final Value<int> rowid;
   const SyncPeersCompanion({
     this.deviceId = const Value.absent(),
     this.name = const Value.absent(),
     this.lastHlcSent = const Value.absent(),
     this.lastHlcReceived = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncPeersCompanion.insert({
@@ -4338,6 +4386,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
     required String name,
     this.lastHlcSent = const Value.absent(),
     this.lastHlcReceived = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : deviceId = Value(deviceId),
        name = Value(name);
@@ -4346,6 +4395,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
     Expression<String>? name,
     Expression<String>? lastHlcSent,
     Expression<String>? lastHlcReceived,
+    Expression<String>? lastSyncAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4353,6 +4403,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
       if (name != null) 'name': name,
       if (lastHlcSent != null) 'last_hlc_sent': lastHlcSent,
       if (lastHlcReceived != null) 'last_hlc_received': lastHlcReceived,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4362,6 +4413,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
     Value<String>? name,
     Value<String?>? lastHlcSent,
     Value<String?>? lastHlcReceived,
+    Value<String?>? lastSyncAt,
     Value<int>? rowid,
   }) {
     return SyncPeersCompanion(
@@ -4369,6 +4421,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
       name: name ?? this.name,
       lastHlcSent: lastHlcSent ?? this.lastHlcSent,
       lastHlcReceived: lastHlcReceived ?? this.lastHlcReceived,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4388,6 +4441,9 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
     if (lastHlcReceived.present) {
       map['last_hlc_received'] = Variable<String>(lastHlcReceived.value);
     }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<String>(lastSyncAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4401,6 +4457,7 @@ class SyncPeersCompanion extends UpdateCompanion<SyncPeer> {
           ..write('name: $name, ')
           ..write('lastHlcSent: $lastHlcSent, ')
           ..write('lastHlcReceived: $lastHlcReceived, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6476,6 +6533,7 @@ typedef $$SyncPeersTableCreateCompanionBuilder = SyncPeersCompanion Function({
   required String name,
   Value<String?> lastHlcSent,
   Value<String?> lastHlcReceived,
+  Value<String?> lastSyncAt,
   Value<int> rowid,
 });
 typedef $$SyncPeersTableUpdateCompanionBuilder = SyncPeersCompanion Function({
@@ -6483,6 +6541,7 @@ typedef $$SyncPeersTableUpdateCompanionBuilder = SyncPeersCompanion Function({
   Value<String> name,
   Value<String?> lastHlcSent,
   Value<String?> lastHlcReceived,
+  Value<String?> lastSyncAt,
   Value<int> rowid,
 });
 
@@ -6512,6 +6571,11 @@ class $$SyncPeersTableFilterComposer
 
   ColumnFilters<String> get lastHlcReceived => $composableBuilder(
     column: $table.lastHlcReceived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6544,6 +6608,11 @@ class $$SyncPeersTableOrderingComposer
     column: $table.lastHlcReceived,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncPeersTableAnnotationComposer
@@ -6568,6 +6637,11 @@ class $$SyncPeersTableAnnotationComposer
 
   GeneratedColumn<String> get lastHlcReceived => $composableBuilder(
     column: $table.lastHlcReceived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
     builder: (column) => column,
   );
 }
@@ -6604,12 +6678,14 @@ class $$SyncPeersTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> lastHlcSent = const Value.absent(),
                 Value<String?> lastHlcReceived = const Value.absent(),
+                Value<String?> lastSyncAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncPeersCompanion(
                 deviceId: deviceId,
                 name: name,
                 lastHlcSent: lastHlcSent,
                 lastHlcReceived: lastHlcReceived,
+                lastSyncAt: lastSyncAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6618,12 +6694,14 @@ class $$SyncPeersTableTableManager
                 required String name,
                 Value<String?> lastHlcSent = const Value.absent(),
                 Value<String?> lastHlcReceived = const Value.absent(),
+                Value<String?> lastSyncAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncPeersCompanion.insert(
                 deviceId: deviceId,
                 name: name,
                 lastHlcSent: lastHlcSent,
                 lastHlcReceived: lastHlcReceived,
+                lastSyncAt: lastSyncAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

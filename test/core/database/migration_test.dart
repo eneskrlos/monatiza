@@ -142,6 +142,69 @@ void main() {
     }
   });
 
+  test('migration v3 -> v4 adds sync_peer.last_sync_at (NULL) and keeps peers',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('monatiza_migration');
+    final file = File(p.join(dir.path, 'app.db'));
+    try {
+      final raw = sqlite3.open(file.path);
+      for (final sql in await _schema(stripLastSyncAt: true)) {
+        raw.execute(sql);
+      }
+      raw.execute(
+        'INSERT INTO sync_peer (device_id, name, last_hlc_sent) VALUES '
+        "('peer-1', 'Celular da Ana', 'hlc-9')",
+      );
+      raw.execute('PRAGMA user_version = 3');
+      raw.close();
+
+      // Opening with drift runs onUpgrade(3, 4).
+      final db = AppDatabase(NativeDatabase(file));
+
+      final columns =
+          await db.customSelect("PRAGMA table_info('sync_peer')").get();
+      expect(columns.map((r) => r.read<String>('name')),
+          contains('last_sync_at'));
+
+      final peers = await db.select(db.syncPeers).get();
+      expect(peers.length, 1);
+      expect(peers.single.deviceId, 'peer-1');
+      expect(peers.single.name, 'Celular da Ana');
+      expect(peers.single.lastHlcSent, 'hlc-9');
+      expect(peers.single.lastSyncAt, isNull);
+      await db.close();
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('migration v3 -> v4 is idempotent when the column already exists',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('monatiza_migration');
+    final file = File(p.join(dir.path, 'app.db'));
+    try {
+      final raw = sqlite3.open(file.path);
+      for (final sql in await _schema()) {
+        raw.execute(sql); // full current schema: last_sync_at already present
+      }
+      raw.execute(
+        'INSERT INTO sync_peer (device_id, name) VALUES ('
+        "'peer-1', 'Celular da Ana')",
+      );
+      raw.execute('PRAGMA user_version = 3');
+      raw.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      // Opening must not throw "duplicate column name: last_sync_at".
+      final peers = await db.select(db.syncPeers).get();
+      expect(peers.single.deviceId, 'peer-1');
+      expect(peers.single.lastSyncAt, isNull);
+      await db.close();
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('migration v2 -> v3 is idempotent when the column already exists',
       () async {
     // Simulates a crash that added line_number but left user_version = 2: the
@@ -175,6 +238,7 @@ void main() {
 Future<List<String>> _schema({
   bool stripNote = false,
   bool stripLineNumber = false,
+  bool stripLastSyncAt = false,
 }) async {
   final src = AppDatabase(NativeDatabase.memory());
   final entities = await src
@@ -193,6 +257,9 @@ Future<List<String>> _schema({
     }
     if (type == 'table' && name == 'receipt_item' && stripLineNumber) {
       sql = sql.replaceAll(RegExp(r',\s*"line_number"[^,)]*'), '');
+    }
+    if (type == 'table' && name == 'sync_peer' && stripLastSyncAt) {
+      sql = sql.replaceAll(RegExp(r',\s*"last_sync_at"[^,)]*'), '');
     }
     statements.add(sql);
   }
