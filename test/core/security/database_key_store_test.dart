@@ -21,26 +21,32 @@ void main() {
     });
   });
 
-  group('DatabaseKeyStore.getOrCreateKey', () {
-    test('creates a key on first use and reuses it afterwards', () async {
+  group('DatabaseKeyStore.readKey', () {
+    test('returns null when nothing is stored', () async {
       FlutterSecureStorage.setMockInitialValues({});
-      final store = DatabaseKeyStore(random: Random(7));
-
-      final first = await store.getOrCreateKey();
-      expect(first, matches(hex64));
-
-      final second = await store.getOrCreateKey();
-      expect(second, first, reason: 'the stored key must be reused');
+      final store = DatabaseKeyStore();
+      expect(await store.readKey(), isNull);
     });
 
-    test('returns the already stored key', () async {
+    test('returns the stored key', () async {
       final stored = 'ab' * 32; // 64 hex chars
       FlutterSecureStorage.setMockInitialValues(
         {DatabaseKeyStore.keyName: stored},
       );
       final store = DatabaseKeyStore();
+      expect(await store.readKey(), stored);
+    });
+  });
 
-      expect(await store.getOrCreateKey(), stored);
+  group('DatabaseKeyStore.createKey', () {
+    test('generates, persists and returns a fresh key', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final store = DatabaseKeyStore(random: Random(7));
+
+      final created = await store.createKey();
+      expect(created, matches(hex64));
+      // Persisted, so a later read returns the same key.
+      expect(await store.readKey(), created);
     });
   });
 }

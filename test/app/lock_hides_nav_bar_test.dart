@@ -4,6 +4,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/app/app.dart';
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/modules/app_lock/app_lock.dart';
 import 'package:monatiza/modules/reports/reports.dart';
 
@@ -14,6 +15,8 @@ Widget _lockedApp() => ProviderScope(
       overrides: [
         authenticatorProvider
             .overrideWithValue(FakeAuthenticator(unlocks: false)),
+        // Resolve the startup key gate so the app reaches the (locked) home.
+        databaseKeyProvider.overrideWith((ref) async => '0' * 64),
         // The home (behind the lock) reads the month total from a drift stream;
         // stub it so the test does not open the real (encrypted) database.
         categoryTotalsProvider

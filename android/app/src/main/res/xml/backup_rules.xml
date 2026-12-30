@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower (and when targeting API <= 30): exclude every data
+     domain from auto backup. Same reason as data_extraction_rules.xml: the
+     database key lives in the Android Keystore and is never backed up, so a
+     restored copy would be unreadable. See D-80. -->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

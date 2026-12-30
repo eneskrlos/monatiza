@@ -762,4 +762,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get rulesKeyword => 'Palavra-chave';
+
+  @override
+  String get dbLockedMessage =>
+      'Não foi possível abrir seus dados. Nada foi apagado.';
+
+  @override
+  String get dbLockedRetry => 'Tentar novamente';
 }

@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:monatiza/app/database_locked_screen.dart';
 import 'package:monatiza/app/router.dart';
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
 import 'package:monatiza/core/ui/theme.dart';
 import 'package:monatiza/modules/app_lock/app_lock.dart';
@@ -29,15 +32,8 @@ class _MonatizaAppState extends ConsumerState<MonatizaApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Stay reachable for sync while the app is foregrounded and paired: bring
-    // the local server and mDNS advertisement up (a no-op when not paired).
-    // This is the fix behind T-26/D-76 — the peer's server used to be down when
-    // the other phone connected.
-    unawaited(ref.read(syncPresenceProvider).start());
-    // Automatic background sync on app open (RF-10.6, T-17). Fire-and-forget so
-    // it never blocks the UI; the runner itself skips when busy or without
-    // network and logs any error, so nothing can be thrown here.
-    unawaited(ref.read(syncRunnerProvider).runAuto());
+    // Sync starts only once the database key is resolved (never in the
+    // locked/error state); see the `ref.listen` in [build].
   }
 
   @override
@@ -46,9 +42,20 @@ class _MonatizaAppState extends ConsumerState<MonatizaApp>
     super.dispose();
   }
 
+  /// Brings the local sync server and mDNS advertisement up and runs the
+  /// opening auto-sync. Called once the database key has resolved. Both are
+  /// fire-and-forget: a no-op when not paired, and the runner skips when busy
+  /// or without network, so nothing thrown here reaches the UI.
+  void _startSync() {
+    unawaited(ref.read(syncPresenceProvider).start());
+    unawaited(ref.read(syncRunnerProvider).runAuto());
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    // Don't touch sync while the data is locked or still opening.
+    if (!ref.read(databaseKeyProvider).hasValue) return;
     final presence = ref.read(syncPresenceProvider);
     switch (state) {
       case AppLifecycleState.resumed:
@@ -69,26 +76,94 @@ class _MonatizaAppState extends ConsumerState<MonatizaApp>
 
   @override
   Widget build(BuildContext context) {
-    final router = ref.watch(goRouterProvider);
+    // Start sync once, the first time the database key resolves successfully.
+    ref.listen<AsyncValue<String>>(databaseKeyProvider, (prev, next) {
+      final wasReady = prev?.hasValue ?? false;
+      if (next.hasValue && !wasReady) {
+        _startSync();
+      }
+    });
 
-    return MaterialApp.router(
+    final keyState = ref.watch(databaseKeyProvider);
+
+    return keyState.when(
+      // Data is open: the real app, behind the app lock.
+      data: (_) => _appShell(
+        home: null,
+        router: ref.watch(goRouterProvider),
+        lock: true,
+      ),
+      // Resolving the key: a plain themed splash (no app lock, no router yet).
+      loading: () =>
+          _appShell(home: const _StartupSplash(), router: null, lock: false),
+      // Key gone/unreadable while data exists: reassure and offer retry.
+      error: (_, _) => _appShell(
+        home: DatabaseLockedScreen(
+          onRetry: () => ref.invalidate(databaseKeyProvider),
+        ),
+        router: null,
+        lock: false,
+      ),
+    );
+  }
+
+  /// Builds the [MaterialApp] with the shared localization and theme. When
+  /// [router] is given it uses `MaterialApp.router`; otherwise it shows [home].
+  /// [lock] wraps the content in the app lock (only for the real app).
+  Widget _appShell({
+    required Widget? home,
+    required GoRouter? router,
+    required bool lock,
+  }) {
+    const locale = Locale('pt', 'BR');
+    const supportedLocales = <Locale>[Locale('pt', 'BR'), Locale('pt')];
+    const delegates = <LocalizationsDelegate<dynamic>>[
+      AppLocalizations.delegate,
+      FLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ];
+    Widget builder(BuildContext context, Widget? child) => FTheme(
+          data: AppTheme.themeFor(MediaQuery.platformBrightnessOf(context)),
+          child: lock ? AppLockGate(child: child!) : child!,
+        );
+
+    if (router != null) {
+      return MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+        routerConfig: router,
+        locale: locale,
+        supportedLocales: supportedLocales,
+        localizationsDelegates: delegates,
+        theme: ThemeData(brightness: Brightness.light),
+        darkTheme: ThemeData(brightness: Brightness.dark),
+        themeMode: ThemeMode.system,
+        builder: builder,
+      );
+    }
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
-      routerConfig: router,
-      locale: const Locale('pt', 'BR'),
-      supportedLocales: const <Locale>[Locale('pt', 'BR'), Locale('pt')],
-      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
-        FLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      home: home,
+      locale: locale,
+      supportedLocales: supportedLocales,
+      localizationsDelegates: delegates,
       theme: ThemeData(brightness: Brightness.light),
       darkTheme: ThemeData(brightness: Brightness.dark),
       themeMode: ThemeMode.system,
-      builder: (context, child) => FTheme(
-        data: AppTheme.themeFor(MediaQuery.platformBrightnessOf(context)),
-        child: AppLockGate(child: child!),
-      ),
+      builder: builder,
+    );
+  }
+}
+
+/// Minimal themed splash shown while the database key is being resolved.
+class _StartupSplash extends StatelessWidget {
+  const _StartupSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    return const FScaffold(
+      child: Center(child: CircularProgressIndicator()),
     );
   }
 }

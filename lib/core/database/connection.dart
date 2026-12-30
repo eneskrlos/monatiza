@@ -8,6 +8,14 @@ import 'package:path_provider/path_provider.dart';
 /// Default file name of the encrypted database.
 const String kDatabaseFileName = 'monatiza.db';
 
+/// Location of the encrypted database file (in the app documents directory,
+/// which on Android is `.../app_flutter/`). Used to decide whether this is a
+/// fresh install (no file yet) before creating an encryption key.
+Future<File> databaseFileLocation() async {
+  final dir = await getApplicationDocumentsDirectory();
+  return File(p.join(dir.path, kDatabaseFileName));
+}
+
 /// Opens the encrypted database file, applying the key with `PRAGMA key`.
 ///
 /// The key is read lazily (inside the async opener) via [loadKey], so callers
@@ -19,8 +27,7 @@ const String kDatabaseFileName = 'monatiza.db';
 LazyDatabase openEncryptedDatabase(Future<String> Function() loadKey) {
   return LazyDatabase(() async {
     final keyHex = await loadKey();
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dir.path, kDatabaseFileName));
+    final file = await databaseFileLocation();
     return _openEncryptedFile(file, keyHex);
   });
 }

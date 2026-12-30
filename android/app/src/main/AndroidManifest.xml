@@ -7,10 +7,21 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- Required by mobile_scanner to scan NFC-e QR codes (RF-01). -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- The database is encrypted with a per-device key kept in the Android
+         Keystore, which is never backed up. If Android restored the database
+         to another device or a reinstall, the key would be gone and the data
+         unreadable. So we opt out of all backup/transfer: allowBackup=false
+         (cloud backup on all versions) plus dataExtractionRules for Android
+         12+ device-to-device transfer (where allowBackup=false alone may not
+         stop it) and fullBackupContent for Android 11 and lower. Portable
+         backup is the password-based export (T-30). See D-80. -->
     <application
         android:label="Monatiza"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monatiza/app/app.dart';
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/modules/app_lock/app_lock.dart';
 import 'package:monatiza/modules/reports/reports.dart'
     show CategoryTotal, categoryTotalsProvider;
@@ -18,6 +19,9 @@ Brightness _appliedBrightness(WidgetTester tester) {
 Widget _app() => ProviderScope(
       overrides: [
         authenticatorProvider.overrideWithValue(FakeAuthenticator()),
+        // Resolve the startup key gate so the app reaches the home (this test
+        // does not exercise the locked-data screen).
+        databaseKeyProvider.overrideWith((ref) async => '0' * 64),
         // The home reads the month total from a drift stream; stub it so the
         // test does not open the real (encrypted) database.
         categoryTotalsProvider

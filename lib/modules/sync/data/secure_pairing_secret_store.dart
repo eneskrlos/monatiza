@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:monatiza/core/security/secure_storage.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 
 /// [PairingSecretStore] backed by `flutter_secure_storage` (RF-10.1, D-21).
@@ -10,7 +11,7 @@ import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 /// household share one secret.
 class SecurePairingSecretStore implements PairingSecretStore {
   SecurePairingSecretStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ?? appSecureStorage;
 
   /// Secure-storage entry name for the shared pairing secret.
   static const String keyName = 'sync_pairing_secret';

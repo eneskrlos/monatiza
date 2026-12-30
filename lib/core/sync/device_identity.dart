@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:monatiza/core/security/secure_storage.dart';
 import 'package:monatiza/core/sync/uuid.dart';
 
 /// Stable per-device identifier used as the `updated_by` column and as the
@@ -11,7 +12,7 @@ import 'package:monatiza/core/sync/uuid.dart';
 /// gives the HLC a total order between them.
 class DeviceIdentity {
   DeviceIdentity({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+      : _storage = storage ?? appSecureStorage;
 
   /// Secure-storage entry name for the device id.
   static const String keyName = 'device_id';

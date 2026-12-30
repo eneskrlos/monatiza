@@ -1367,6 +1367,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Palavra-chave'**
   String get rulesKeyword;
+
+  /// Shown at startup when the database exists but its key is missing or unreadable. Reassures the user that nothing was deleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir seus dados. Nada foi apagado.'**
+  String get dbLockedMessage;
+
+  /// Button to retry opening the database on the data-locked screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar novamente'**
+  String get dbLockedRetry;
 }
 
 class _AppLocalizationsDelegate

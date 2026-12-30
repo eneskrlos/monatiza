@@ -841,5 +841,13 @@
   "rulesDelete": "Excluir",
   "@rulesDelete": { "description": "Delete a rule." },
   "rulesKeyword": "Palavra-chave",
-  "@rulesKeyword": { "description": "Keyword field label." }
+  "@rulesKeyword": { "description": "Keyword field label." },
+  "dbLockedMessage": "Não foi possível abrir seus dados. Nada foi apagado.",
+  "@dbLockedMessage": {
+    "description": "Shown at startup when the database exists but its key is missing or unreadable. Reassures the user that nothing was deleted."
+  },
+  "dbLockedRetry": "Tentar novamente",
+  "@dbLockedRetry": {
+    "description": "Button to retry opening the database on the data-locked screen."
+  }
 }
