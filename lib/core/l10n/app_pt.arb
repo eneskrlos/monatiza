@@ -348,6 +348,108 @@
       "code": { "type": "String" }
     }
   },
+  "reviewKeyInvalid": "A chave de acesso não confere (dígito verificador).",
+  "@reviewKeyInvalid": {
+    "description": "Banner/dialog title when the access key's check digit is invalid (T-28)."
+  },
+  "reviewKeyInvalidHelp": "Você pode corrigir a chave, escanear o QR do cupom ou salvar sem chave fiscal.",
+  "@reviewKeyInvalidHelp": {
+    "description": "Explanation under the invalid-key banner (T-28)."
+  },
+  "reviewKeyFix": "Corrigir",
+  "@reviewKeyFix": {
+    "description": "Button to correct the access key by hand (T-28)."
+  },
+  "reviewKeyScan": "Escanear QR",
+  "@reviewKeyScan": {
+    "description": "Button to re-scan the receipt QR to fix the access key (T-28)."
+  },
+  "reviewKeyScanTitle": "Escanear QR da nota",
+  "@reviewKeyScanTitle": {
+    "description": "Header of the QR scanner opened to correct the access key (T-28)."
+  },
+  "reviewKeyDialogTitle": "Corrigir chave de acesso",
+  "@reviewKeyDialogTitle": {
+    "description": "Title of the manual access-key correction dialog (T-28)."
+  },
+  "reviewKeyField": "Chave de acesso (44 caracteres)",
+  "@reviewKeyField": {
+    "description": "Label of the access-key field in the correction dialog (T-28)."
+  },
+  "reviewKeySaveWithout": "Salvar sem chave fiscal",
+  "@reviewKeySaveWithout": {
+    "description": "Confirm action to save the receipt with no fiscal key (T-28)."
+  },
+  "reviewKeySavedWithout": "Salvo sem chave fiscal.",
+  "@reviewKeySavedWithout": {
+    "description": "Confirmation shown after saving a receipt with no fiscal key (T-28)."
+  },
+  "reviewKeyQrInvalid": "QR inválido ou de outro ticket. A chave não foi alterada.",
+  "@reviewKeyQrInvalid": {
+    "description": "Shown when the re-scanned QR is not a usable NFC-e key (T-28)."
+  },
+  "reviewKeyOtherTicket": "Este QR parece ser de outro ticket. Usar esta chave mesmo assim?",
+  "@reviewKeyOtherTicket": {
+    "description": "Confirmation when the scanned key's CNPJ differs from the ticket's (T-28)."
+  },
+  "reviewKeyNoTicketCnpj": "CNPJ da chave: {cnpj}. Usar esta chave?",
+  "@reviewKeyNoTicketCnpj": {
+    "description": "Confirmation when the ticket has no CNPJ to compare against the scanned key (T-28).",
+    "placeholders": {
+      "cnpj": { "type": "String" }
+    }
+  },
+  "dupTitle": "Possível compra duplicada",
+  "@dupTitle": {
+    "description": "Title of the possible-duplicate warning (T-28)."
+  },
+  "dupFact": "Já existe uma compra de {total} em {data}.",
+  "@dupFact": {
+    "description": "Possible duplicate: no real time, no comercio (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" }
+    }
+  },
+  "dupFactTime": "Já existe uma compra de {total} em {data}, {hora}.",
+  "@dupFactTime": {
+    "description": "Possible duplicate: with time, no comercio (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "hora": { "type": "String" }
+    }
+  },
+  "dupFactMerchant": "Já existe uma compra de {total} em {data}: {comercio}.",
+  "@dupFactMerchant": {
+    "description": "Possible duplicate: no time, with comercio/description (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "comercio": { "type": "String" }
+    }
+  },
+  "dupFactTimeMerchant": "Já existe uma compra de {total} em {data}, {hora}: {comercio}.",
+  "@dupFactTimeMerchant": {
+    "description": "Possible duplicate: with time and comercio/description (T-28).",
+    "placeholders": {
+      "total": { "type": "String" },
+      "data": { "type": "String" },
+      "hora": { "type": "String" },
+      "comercio": { "type": "String" }
+    }
+  },
+  "dupMore": "{n, plural, =1{E mais 1 compra parecida.} other{E mais {n} compras parecidas.}}",
+  "@dupMore": {
+    "description": "Appended when there is more than one possible duplicate (T-28).",
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "dupQuestion": "Deseja salvar mesmo assim?",
+  "@dupQuestion": {
+    "description": "Closing question of the possible-duplicate warning (T-28)."
+  },
   "reviewSumLabel": "Soma dos itens",
   "@reviewSumLabel": {
     "description": "Label for the sum of the line totals (T-24)."
@@ -582,6 +684,57 @@
   "@syncOutdated": {
     "description": "Shown when the paired phone runs a different app/schema version, so no data is exchanged (T-25)."
   },
+  "syncLostCategory": "Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira: {merchant}, {date}.",
+  "@syncLostCategory": {
+    "description": "Shown after a sync when merging a duplicate ticket could not keep some hand-picked categories (T-28, D7). One line per affected ticket.",
+    "placeholders": {
+      "n": { "type": "int" },
+      "merchant": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "syncLostCategoryNoMerchant": "Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira a compra de {date}.",
+  "@syncLostCategoryNoMerchant": {
+    "description": "Like syncLostCategory but for a surviving receipt with no merchant (e.g. a manual note).",
+    "placeholders": {
+      "n": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
+  "syncDiagTitle": "Diagnóstico de sincronização",
+  "@syncDiagTitle": { "description": "Title of the temporary T-26 sync diagnosis screen." },
+  "syncDiagRun": "Executar diagnóstico",
+  "@syncDiagRun": { "description": "Button that runs the sync diagnosis." },
+  "syncDiagCopy": "Copiar diagnóstico",
+  "@syncDiagCopy": { "description": "Button that copies the diagnosis report (no secrets)." },
+  "syncDiagCopied": "Diagnóstico copiado.",
+  "@syncDiagCopied": { "description": "Confirmation after copying the diagnosis." },
+  "syncDiagHint": "Execute nos dois celulares, na mesma wifi.",
+  "@syncDiagHint": { "description": "Hint on the diagnosis screen." },
+  "syncDiagBusy": "Sincronização em andamento. Tente novamente em instantes.",
+  "@syncDiagBusy": { "description": "Shown when a sync is already running and the diagnosis cannot start." },
+  "syncDiagLocalNetwork": "Rede local e IP",
+  "@syncDiagLocalNetwork": { "description": "Diagnosis stage: local network / IP." },
+  "syncDiagAdvertise": "Anúncio na rede (mDNS)",
+  "@syncDiagAdvertise": { "description": "Diagnosis stage: mDNS advertise." },
+  "syncDiagDiscovery": "Descoberta do outro celular",
+  "@syncDiagDiscovery": { "description": "Diagnosis stage: discovery." },
+  "syncDiagResolution": "Resolução de IP/porta",
+  "@syncDiagResolution": { "description": "Diagnosis stage: IP/port resolution." },
+  "syncDiagTcp": "Conexão TCP",
+  "@syncDiagTcp": { "description": "Diagnosis stage: TCP connect." },
+  "syncDiagHandshake": "Handshake",
+  "@syncDiagHandshake": { "description": "Diagnosis stage: handshake." },
+  "syncDiagExchange": "Troca de dados",
+  "@syncDiagExchange": { "description": "Diagnosis stage: data exchange." },
+  "syncDiagPending": "pendente",
+  "@syncDiagPending": { "description": "Diagnosis stage status: pending." },
+  "syncDiagRunning": "em andamento",
+  "@syncDiagRunning": { "description": "Diagnosis stage status: running." },
+  "syncDiagOk": "ok",
+  "@syncDiagOk": { "description": "Diagnosis stage status: ok." },
+  "syncDiagError": "erro",
+  "@syncDiagError": { "description": "Diagnosis stage status: error." },
   "backupButton": "Exportar backup",
   "@backupButton": {
     "description": "Home button and action that exports the encrypted backup (RF-11)."
@@ -628,6 +781,18 @@
   "@configDevicesSection": { "description": "Section header for linked phones." },
   "configNoPeers": "Nenhum celular vinculado ainda.",
   "@configNoPeers": { "description": "Shown when no peer is linked yet." },
+  "configPairingWaiting": "Aguardando o outro celular.",
+  "@configPairingWaiting": { "description": "Paired (secret stored) but this phone generated the QR and is waiting for the other to scan it (T-26)." },
+  "configPairingLinkedNotSynced": "Vinculado, ainda não sincronizado.",
+  "@configPairingLinkedNotSynced": { "description": "A peer is registered (this phone scanned the QR) but no sync has completed yet (T-26)." },
+  "configPairingSynced": "Sincronizado em {date}, {time}.",
+  "@configPairingSynced": {
+    "description": "Shown after at least one successful sync, with the local date and time (T-26).",
+    "placeholders": {
+      "date": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
   "configRename": "Renomear",
   "@configRename": { "description": "Rename a linked phone." },
   "configDataSection": "Dados",

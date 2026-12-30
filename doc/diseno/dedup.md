@@ -29,7 +29,7 @@ Hay dos momentos donde aparece la deduplicación:
 | 4 | Avisar si un **voucher** y una **NFC-e** son la misma compra | **Hay que agregar (T-28)** | No existe. Ver §7 |
 | 5 | **No** guardar NSU ni últimos 4 dígitos | **Ya existe (por diseño)** | El esquema no tiene columnas para NSU ni dígitos de tarjeta; el prompt de IA pide **descartar** "dígitos do cartão / número de autorização / CPF" ([ai_receipt_prompt.dart:18](../../lib/modules/ai/data/ai_receipt_prompt.dart#L18)) |
 | 6 | **Novo gasto** con código **opcional** | **Ya existe** | El gasto manual no escribe `code` (queda NULL); la columna es nullable ([manual_expense_repository_drift.dart:66-80](../../lib/modules/manual_expenses/data/manual_expense_repository_drift.dart#L66-L80), [tables.dart:98-99](../../lib/core/database/tables.dart#L98-L99)) |
-| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart:77-144](../../lib/modules/sync/data/sync_merge.dart#L77-L144). Ver §6. **Conservar categorías manuales del descartado** (D7, §6.1) → T-28 |
+| 7 | **Dos celulares** que registran la misma compra y luego sincronizan | **Ya existe (depende de la sincronización)** | Regla determinista del superviviente en [sync_merge.dart](../../lib/modules/sync/data/sync_merge.dart). Ver §6. **Conservar categorías manuales del descartado** (D7, §6.1) **implementado en T-28 (Inc 3)** |
 | 8 | Aclarar **dónde no se llena** `receipt_item.code` | — (análisis) | Ver §8 |
 | 9 | Sin **hora real** (medianoche) → comparar **por día** | **Hay que agregar (T-28)** | Forma parte del aviso de §3/§7, que todavía no existe. Ver §7 |
 
@@ -52,17 +52,29 @@ dígitos**, por lo que el patrón general pasa a ser:
 - **26** numéricos: modelo (2) + série (3) + número (9) + tipo de emisión (1) +
   código numérico (8) + **dígito verificador (1)**.
 
-> ⚠️ **Verificación pendiente de fuente oficial.** El formato y el cálculo de abajo
-> provienen de fuentes **secundarias** (bibliotecas y validadores); el intento
-> automático de leer la NT falló (certificado TLS en el portal NF-e, 404 en
-> gov.br). Fuentes oficiales a leer **antes de implementar** (mantener este aviso
-> hasta leer el PDF oficial):
+> ✅/⚠️ **Estado de verificación (actualizado en T-28, Inc 1).** El **módulo 11** y
+> el valor `código ASCII − 48` quedaron **confirmados** y el algoritmo se
+> **implementó y probó** contra cinco claves de ejemplo acordadas con Ernes
+> (numéricas y alfanuméricas, con sus variantes de DV inválido). Un solo
+> algoritmo sirve para ambos tipos de clave. Fuentes oficiales:
 > - **Módulo 11 (DV):** <https://moc.sped.fazenda.pr.gov.br/NFe_NFCe/VisaoGeral.html>
-> - **Clave alfanumérica (NT 2025.001):** <https://www.nfe.fazenda.gov.br/PORTal/exibirArquivo.aspx?conteudo=5ZkvIZt10mQ%3D>
+>   y <http://moc.sped.fazenda.pr.gov.br/NFGAS/TabelasEInformacoes.html> (§4.1; NFGas,
+>   misma regla que la NT Conjunta 2025.001).
+> - **Valor `ASCII − 48` (conversión alfanumérica):** manual del DV del CNPJ
+>   alfanumérico de la Receita Federal —
+>   <https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/documentos-tecnicos/cnpj/manual-dv-cnpj.pdf>.
+> - **NT 2025.001 (formato de la clave):** <https://www.nfe.fazenda.gov.br/PORTal/exibirArquivo.aspx?conteudo=5ZkvIZt10mQ%3D>
+>   (no se pudo abrir automáticamente — certificado TLS en el portal NF-e).
 >
-> Hay que confirmar el formato, el cálculo del DV contra ejemplos reales de claves
-> alfanuméricas, y la **fecha de obligatoriedad** del CNPJ alfanumérico (se
-> menciona julio/2026). Esta verificación es parte de la tarea nueva (§11, D6).
+> **Pendiente (único ítem abierto de T-28, cerrada el 30/12/2026):** **probar
+> contra una clave alfanumérica real** (hasta ahora solo se validó contra claves
+> de ejemplo acordadas con Ernes, numéricas y alfanuméricas) y confirmar la
+> **fecha de obligatoriedad** del CNPJ alfanumérico (se menciona julio/2026). El
+> código deja esta nota en
+> [`access_key.dart`](../../lib/modules/receipts/domain/access_key.dart). Los
+> tres incrementos de T-28 (Inc 1 DV + alfanuméricas + corregir/escanear; Inc 2
+> aviso de duplicados sin clave fiscal; Inc 3 D7 fusión conserva categorías
+> manuales) quedaron **implementados y probados por Ernes en los dos celulares**.
 
 ### 3.2 Dígito verificador (módulo 11, versión alfanumérica)
 
@@ -86,9 +98,9 @@ Según las fuentes secundarias (a confirmar, §3.1):
 - Un **DV válido no garantiza** que la lectura sea correcta (una letra bien leída
   en lugar de otra puede dar otro DV válido): es una verificación de integridad,
   no de veracidad.
-- **Sin clave** → el valor es **NULL**, nunca `""`. Hoy ya se normaliza así al
-  guardar (`_nullIfBlank`, [receipt_repository_drift.dart:33](../../lib/modules/receipts/data/receipt_repository_drift.dart#L33)) y la columna admite varios NULL por ser `UNIQUE` en SQLite.
-- **Hallazgo a corregir:** [`_parseAccessKey`](../../lib/modules/receipts/data/sefaz_html_parser.dart#L143-L147) hoy hace `_digits(raw)` y **borra las letras**. Con una clave alfanumérica guardaría una clave **mutilada** (32 posiciones en vez de 44). Al soportar el formato nuevo hay que leer la clave **tal cual** (validando longitud y DV), no solo sus dígitos.
+- **Sin clave** → el valor es **NULL**, nunca `""`. Al guardar se normaliza con
+  `AccessKey.normalize` ([receipt_repository_drift.dart:33](../../lib/modules/receipts/data/receipt_repository_drift.dart#L33)), que devuelve NULL cuando no queda nada alfanumérico; la columna admite varios NULL por ser `UNIQUE` en SQLite.
+- **Hallazgo (corregido en T-28, Inc 1):** `_parseAccessKey` hacía `_digits(raw)` y **borraba las letras** (habría guardado una clave mutilada con una clave alfanumérica). Ahora normaliza con `AccessKey.normalize` (quita separadores y pasa a mayúsculas, **conservando las letras**). El DV se valida en la pantalla de revisión; la normalización al guardar vive en el repositorio.
 - **El CNPJ NO pierde las letras** (respuesta a la pregunta 1 de Ernes): a
   diferencia de la clave, [`_parseCnpj`](../../lib/modules/receipts/data/sefaz_html_parser.dart#L132-L141) usa `_clean` (no `_digits`), así que conserva el texto tal cual, **con** su puntuación (p. ej. `12.345.678/0001-99`) y cualquier letra. Por eso la comparación de comercio por CNPJ (§7, D2) debe **normalizarlo** quitando puntos/barra/guion pero **conservando las letras** (no reducir a dígitos). Esto también afecta al `product_catalog`, que casa por `cnpj` exacto: hoy depende de que la SEFAZ devuelva siempre el CNPJ con el mismo formato.
 
@@ -202,9 +214,9 @@ agrupa ([sefaz_html_parser.dart:85-130](../../lib/modules/receipts/data/sefaz_ht
 > **Respuesta a la pregunta 2 de Ernes (qué gana hoy y qué pasa con las
 > categorías editadas a mano en el descartado):** gana el ticket de **mejor
 > origen** (`SEFAZ > AI > APP_OCR > MANUAL`) y, a igualdad, el de **menor UUID**;
-> el descartado se borra con sus ítems. **Hoy** las categorías editadas a mano en
-> el descartado **se pierden**; **con D7** (§6.1, trabajo de T-28) el ganador las
-> **conserva**. Detalle abajo.
+> el descartado se borra con sus ítems. Las categorías editadas a mano en el
+> descartado **se conservan** (D7, §6.1, implementado en T-28 Inc 3): el ganador
+> las adopta. Detalle abajo.
 
 Cuando la misma NFC-e se escanea en los dos celulares, hay **dos filas `receipt`
 con `id` (UUID) distinto pero la misma `access_key`**. Al sincronizar:
@@ -233,18 +245,35 @@ el orden de sincronización, y ser **idempotente** al repetirla):
   gana la del **`updated_at` (HLC) más reciente**.
 - **Emparejar** el ítem del perdedor con el del ganador:
   1. por **`line_number`** solo si es **confiable en los dos** (no NULL) **y** los
-     datos del ítem coinciden (código, descripción, cantidad, total);
-  2. si no, por **código + cantidad + total**, y **solo** si hay **una única**
-     coincidencia en el ganador;
+     datos del ítem coinciden (**código** —si ambos lo tienen—, **cantidad**,
+     **total**); **no** se compara la descripción (se puede haber editado el
+     nombre en T-25, y compararla bloquearía pares válidos). Si el `line_number`
+     coincide pero los datos **no**, cae al respaldo;
+  2. si no, por **código + cantidad + total**, y **solo** si la coincidencia es
+     **única en AMBOS** tickets (no solo en el ganador); cada ítem se usa una
+     vez; **códigos distintos nunca emparejan**; uno **con** código y otro **sin**
+     tampoco;
   3. si queda **duda** (varios candidatos, o ninguno fiable), **no se traslada**
-     la categoría y **se avisa a Ernes**.
+     la categoría y **se avisa a Ernes** (solo en pantalla, nunca en logs).
 - **No** se copian ni se suman ítems: solo puede cambiar el `category_id` /
-  `category_source` de un ítem **ya existente** del ganador.
+  `category_source` de un ítem **ya existente** del ganador (que pasa a `USER`).
+- **HLC del cambio:** cuando la categoría cambia de verdad, el ítem del ganador
+  recibe el **sucesor determinista del mayor** de los dos HLC (mismo tiempo y
+  nodo, `counter + 1`; desborde → `physical + 1`, `counter 0`), y `updated_by`
+  = el nodo de ese HLC mayor. Es estrictamente mayor que ambas entradas (gana en
+  el siguiente sync), **idéntico en los dos celulares** (converge) y, como no se
+  aplica si la categoría ya es la misma, **no se re-incrementa** al repetir.
 
-> Esta mejora **todavía no existe** en el merge actual (hoy las ediciones del
-> perdedor se pierden). Es trabajo de **T-28** y depende de `line_number` (T-25).
+> **Implementado en T-28 (Inc 3, 29/12/2026).** Lógica pura en
+> [category_carry_over.dart](../../lib/modules/sync/domain/category_carry_over.dart)
+> (`CategoryCarryOver`), aplicada en una **segunda pasada** del merge
+> ([sync_merge.dart](../../lib/modules/sync/data/sync_merge.dart), tras procesar
+> todas las tablas, dentro de la misma transacción). El aviso viaja hasta la
+> pantalla de sync ([lost_category_warning.dart](../../lib/modules/sync/domain/lost_category_warning.dart)).
+> **Limitación:** el aviso lo ve el celular que corre la UI de sync (cliente); el
+> servidor también aplica la fusión pero no muestra el aviso en esa sesión.
 > El **catálogo de producto** (`product_catalog`, por `cnpj + code`) es un
-> mitigante parcial que ya viaja, pero no reemplaza a D7.
+> mitigante complementario que ya viaja.
 
 **Sin clave fiscal:** esta convergencia automática **solo** aplica cuando hay
 `access_key` válida. Dos tickets **sin clave** (manuales, o fotos sin clave) que

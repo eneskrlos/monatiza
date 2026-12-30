@@ -35,11 +35,15 @@ class PairingService {
         .encode(PairingPayload(deviceId: deviceId, secret: secret));
   }
 
-  /// Validates a scanned QR and stores its secret on this phone. Throws
-  /// [PairingFormatException] (from the codec) if the QR is not ours.
-  Future<void> acceptScannedQr(String raw) async {
+  /// Validates a scanned QR and stores its secret on this phone. Returns the
+  /// other phone's device id (carried in the QR), so the caller can register it
+  /// provisionally as a peer (T-26) — this does not authenticate it; the
+  /// handshake still must run. Throws [PairingFormatException] (from the codec)
+  /// if the QR is not ours.
+  Future<String> acceptScannedQr(String raw) async {
     final payload = _pairingCodec.decode(raw);
     await _secretStore.save(payload.secret);
+    return payload.deviceId;
   }
 
   Uint8List _randomSecret() {

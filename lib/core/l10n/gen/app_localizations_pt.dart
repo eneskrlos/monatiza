@@ -291,6 +291,90 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get reviewKeyInvalid =>
+      'A chave de acesso não confere (dígito verificador).';
+
+  @override
+  String get reviewKeyInvalidHelp =>
+      'Você pode corrigir a chave, escanear o QR do cupom ou salvar sem chave fiscal.';
+
+  @override
+  String get reviewKeyFix => 'Corrigir';
+
+  @override
+  String get reviewKeyScan => 'Escanear QR';
+
+  @override
+  String get reviewKeyScanTitle => 'Escanear QR da nota';
+
+  @override
+  String get reviewKeyDialogTitle => 'Corrigir chave de acesso';
+
+  @override
+  String get reviewKeyField => 'Chave de acesso (44 caracteres)';
+
+  @override
+  String get reviewKeySaveWithout => 'Salvar sem chave fiscal';
+
+  @override
+  String get reviewKeySavedWithout => 'Salvo sem chave fiscal.';
+
+  @override
+  String get reviewKeyQrInvalid =>
+      'QR inválido ou de outro ticket. A chave não foi alterada.';
+
+  @override
+  String get reviewKeyOtherTicket =>
+      'Este QR parece ser de outro ticket. Usar esta chave mesmo assim?';
+
+  @override
+  String reviewKeyNoTicketCnpj(String cnpj) {
+    return 'CNPJ da chave: $cnpj. Usar esta chave?';
+  }
+
+  @override
+  String get dupTitle => 'Possível compra duplicada';
+
+  @override
+  String dupFact(String total, String data) {
+    return 'Já existe uma compra de $total em $data.';
+  }
+
+  @override
+  String dupFactTime(String total, String data, String hora) {
+    return 'Já existe uma compra de $total em $data, $hora.';
+  }
+
+  @override
+  String dupFactMerchant(String total, String data, String comercio) {
+    return 'Já existe uma compra de $total em $data: $comercio.';
+  }
+
+  @override
+  String dupFactTimeMerchant(
+    String total,
+    String data,
+    String hora,
+    String comercio,
+  ) {
+    return 'Já existe uma compra de $total em $data, $hora: $comercio.';
+  }
+
+  @override
+  String dupMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'E mais $n compras parecidas.',
+      one: 'E mais 1 compra parecida.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupQuestion => 'Deseja salvar mesmo assim?';
+
+  @override
   String get reviewSumLabel => 'Soma dos itens';
 
   @override
@@ -484,6 +568,68 @@ class AppLocalizationsPt extends AppLocalizations {
       'Atualize o app nos dois celulares para sincronizar.';
 
   @override
+  String syncLostCategory(int n, String merchant, String date) {
+    return 'Não foi possível manter $n categoria(s) escolhida(s) à mão. Confira: $merchant, $date.';
+  }
+
+  @override
+  String syncLostCategoryNoMerchant(int n, String date) {
+    return 'Não foi possível manter $n categoria(s) escolhida(s) à mão. Confira a compra de $date.';
+  }
+
+  @override
+  String get syncDiagTitle => 'Diagnóstico de sincronização';
+
+  @override
+  String get syncDiagRun => 'Executar diagnóstico';
+
+  @override
+  String get syncDiagCopy => 'Copiar diagnóstico';
+
+  @override
+  String get syncDiagCopied => 'Diagnóstico copiado.';
+
+  @override
+  String get syncDiagHint => 'Execute nos dois celulares, na mesma wifi.';
+
+  @override
+  String get syncDiagBusy =>
+      'Sincronização em andamento. Tente novamente em instantes.';
+
+  @override
+  String get syncDiagLocalNetwork => 'Rede local e IP';
+
+  @override
+  String get syncDiagAdvertise => 'Anúncio na rede (mDNS)';
+
+  @override
+  String get syncDiagDiscovery => 'Descoberta do outro celular';
+
+  @override
+  String get syncDiagResolution => 'Resolução de IP/porta';
+
+  @override
+  String get syncDiagTcp => 'Conexão TCP';
+
+  @override
+  String get syncDiagHandshake => 'Handshake';
+
+  @override
+  String get syncDiagExchange => 'Troca de dados';
+
+  @override
+  String get syncDiagPending => 'pendente';
+
+  @override
+  String get syncDiagRunning => 'em andamento';
+
+  @override
+  String get syncDiagOk => 'ok';
+
+  @override
+  String get syncDiagError => 'erro';
+
+  @override
   String get backupButton => 'Exportar backup';
 
   @override
@@ -535,6 +681,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get configNoPeers => 'Nenhum celular vinculado ainda.';
+
+  @override
+  String get configPairingWaiting => 'Aguardando o outro celular.';
+
+  @override
+  String get configPairingLinkedNotSynced =>
+      'Vinculado, ainda não sincronizado.';
+
+  @override
+  String configPairingSynced(String date, String time) {
+    return 'Sincronizado em $date, $time.';
+  }
 
   @override
   String get configRename => 'Renomear';

@@ -6,7 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/database/app_database.dart' as appdb;
+import 'package:monatiza/core/database/database_providers.dart';
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
+import 'package:monatiza/core/sync/hlc.dart';
+import 'package:monatiza/core/sync/hlc_clock.dart';
+import 'package:monatiza/modules/receipts/data/receipt_repository_drift.dart';
 import 'package:monatiza/modules/ai/ai.dart'
     show
         AiCategorizationRequest,
@@ -35,12 +39,19 @@ class _FakeReceiptRepository implements ReceiptRepository {
   ConfirmedReceipt? last;
   int calls = 0;
 
+  /// Access keys this fake reports as already stored (T-28).
+  final Set<String> existing = {};
+
   @override
   Future<String> save(ConfirmedReceipt receipt) async {
     calls++;
     last = receipt;
     return 'receipt-id';
   }
+
+  @override
+  Future<bool> accessKeyExists(String accessKey) async =>
+      existing.contains(accessKey);
 }
 
 /// Minimal category repository for the review screen: only [create] is used
@@ -101,6 +112,7 @@ Widget _harness(
 
   return ProviderScope(
     overrides: [
+      appDatabaseProvider.overrideWithValue(db),
       activeCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
       activeLeafCategoriesProvider.overrideWith((ref) => Stream.value(leaves)),
       receiptPreparerProvider.overrideWith(
@@ -320,6 +332,207 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
+  });
+
+  // ── Access key (T-28) ──────────────────────────────────────────────────────
+
+  const validKey = '35261212ABC34501DE35650010000000011123456781';
+  const invalidKey = '35261212ABC34501DE35650010000000011123456782'; // bad DV
+
+  ReceiptReviewArgs keyArgs(String? accessKey) => ReceiptReviewArgs(
+        draft: ReceiptDraft(
+          items: [_item('Arroz'), _item('Sabão')],
+          totalCents: 200,
+          issuedAt: '2026-12-11T09:17:46-03:00',
+          merchant: 'Loja',
+          accessKey: accessKey,
+        ),
+        source: 'PHOTO',
+        extractionSource: 'AI',
+        suggestions: bothCategorized,
+        useAi: true,
+      );
+
+  testWidgets('a valid access key shows no banner and is saved normalized',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    // Spaced + lower-case: it must be stored normalized.
+    await tester.pumpWidget(_harness(db, repo,
+        keyArgs('3526 1212 abc3 4501 de35 6500 1000 0000 0111 2345 6781')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.reviewKeyInvalid), findsNothing);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, 1);
+    expect(repo.last!.accessKey, validKey);
+  });
+
+  testWidgets('an invalid access key shows the banner', (tester) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, _FakeReceiptRepository(), keyArgs(invalidKey)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.reviewKeyInvalid), findsOneWidget);
+    expect(find.text(l10n.reviewKeyFix), findsOneWidget);
+    expect(find.text(l10n.reviewKeyScan), findsOneWidget);
+  });
+
+  testWidgets('saving with an invalid key saves without a fiscal key after '
+      'confirmation', (tester) async {
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, keyArgs(invalidKey)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    // The confirmation offers to save without a fiscal key.
+    expect(find.text(l10n.reviewKeySaveWithout), findsOneWidget);
+    await tester.tap(find.text(l10n.reviewKeySaveWithout));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, 1);
+    expect(repo.last!.accessKey, isNull);
+  });
+
+  testWidgets('cancelling the save-without-key confirmation does not save',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    await tester.pumpWidget(_harness(db, repo, keyArgs(invalidKey)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 0);
+  });
+
+  testWidgets('correcting the key by hand clears the banner and saves the key',
+      (tester) async {
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, keyArgs(invalidKey)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l10n.reviewKeyFix));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      validKey,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, l10n.saveButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.reviewKeyInvalid), findsNothing);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 1);
+    expect(repo.last!.accessKey, validKey);
+  });
+
+  testWidgets('warns when a corrected key is already stored (T-28)',
+      (tester) async {
+    final repo = _FakeReceiptRepository()..existing.add(validKey);
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, keyArgs(invalidKey)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l10n.reviewKeyFix));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      validKey,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, l10n.saveButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The "already saved" warning is shown.
+    expect(find.text(l10n.reviewDuplicate), findsOneWidget);
+  });
+
+  // ── Possible duplicate without fiscal key (T-28, Inc 2) ────────────────────
+
+  Future<void> seedMatchingReceipt() async {
+    final clock =
+        HlcClock(Hlc.initial('dev', wallTime: DateTime.utc(2026, 12, 11)));
+    final repo = ReceiptRepositoryDrift(
+        database: db, clock: clock, deviceId: 'dev', userId: 'user-1');
+    await repo.save(ConfirmedReceipt(
+      source: 'PHOTO',
+      extractionSource: 'AI',
+      merchant: 'Loja',
+      issuedAt: '2026-12-11T09:20:00-03:00', // within 15 min of the new one
+      totalCents: 200,
+      items: [
+        ReceiptItemReview(
+          description: 'Arroz',
+          quantity: 1,
+          unit: 'UN',
+          unitPriceCents: 200,
+          totalPriceCents: 200,
+          categoryId: 'cat1',
+          categorySource: CategorySource.user,
+        ),
+      ],
+    ));
+  }
+
+  testWidgets('warns about a possible duplicate and cancels (Revisar)',
+      (tester) async {
+    await seedMatchingReceipt();
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, photoArgs(bothCategorized)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.dupTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.reviewReviewAction));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 0);
+  });
+
+  testWidgets('warns about a possible duplicate and saves anyway',
+      (tester) async {
+    await seedMatchingReceipt();
+    final repo = _FakeReceiptRepository();
+    final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+    await tester.pumpWidget(_harness(db, repo, photoArgs(bothCategorized)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.dupTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.reviewSaveAnyway));
+    await tester.pumpAndSettle();
+    expect(repo.calls, 1);
   });
 
   group('issuedAtForEditedDay (T-22)', () {

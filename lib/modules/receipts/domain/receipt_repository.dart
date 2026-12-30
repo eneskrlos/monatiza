@@ -10,4 +10,10 @@ abstract interface class ReceiptRepository {
   /// Throws [DuplicateReceiptException] when [receipt] carries a non-empty
   /// `access_key` that is already stored (RF-02.4).
   Future<String> save(ConfirmedReceipt receipt);
+
+  /// True when a non-deleted receipt already stores [accessKey] (RF-02.4). Used
+  /// by the review screen to warn, right after the key is corrected or
+  /// re-scanned, that the ticket was already saved (T-28). The key is normalized
+  /// before the lookup.
+  Future<bool> accessKeyExists(String accessKey);
 }

@@ -4,6 +4,7 @@ import 'package:monatiza/core/database/app_database.dart' as data;
 import 'package:monatiza/core/sync/hlc_clock.dart';
 import 'package:monatiza/core/sync/uuid.dart';
 import 'package:monatiza/modules/categories/categories.dart' show reservedCategoryId;
+import 'package:monatiza/modules/receipts/domain/access_key.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_exceptions.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_repository.dart';
 import 'package:monatiza/modules/receipts/domain/receipt_review.dart';
@@ -30,7 +31,10 @@ class ReceiptRepositoryDrift implements ReceiptRepository {
 
   @override
   Future<String> save(ConfirmedReceipt receipt) async {
-    final accessKey = _nullIfBlank(receipt.accessKey);
+    // Normalize on the way in (strip separators, upper-case, keep letters) so
+    // every stored key has the same shape regardless of the source — QR, AI or
+    // a manual correction (T-28). Idempotent.
+    final accessKey = AccessKey.normalize(receipt.accessKey);
     if (accessKey != null && await _accessKeyExists(accessKey)) {
       throw DuplicateReceiptException(accessKey);
     }
@@ -86,6 +90,13 @@ class ReceiptRepositoryDrift implements ReceiptRepository {
     });
 
     return receiptId;
+  }
+
+  @override
+  Future<bool> accessKeyExists(String accessKey) async {
+    final normalized = AccessKey.normalize(accessKey);
+    if (normalized == null) return false;
+    return _accessKeyExists(normalized);
   }
 
   Future<bool> _accessKeyExists(String accessKey) async {

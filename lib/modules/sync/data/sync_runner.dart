@@ -50,6 +50,18 @@ class SyncRunner {
   /// Whether a sync is in progress right now.
   bool get isRunning => _running;
 
+  /// Takes the shared lock for an external runner (the T-26 diagnosis), so it
+  /// never overlaps a manual or automatic sync. Returns false when a sync is
+  /// already running; the caller must [release] it when done.
+  bool tryAcquire() {
+    if (_running) return false;
+    _running = true;
+    return true;
+  }
+
+  /// Releases the lock taken with [tryAcquire].
+  void release() => _running = false;
+
   /// Manual "Sincronizar agora". Skipped only when a sync is already running.
   Future<SyncRun> runManual() => _run(auto: false);
 
@@ -63,7 +75,7 @@ class SyncRunner {
     _running = true;
     try {
       final service = await _serviceLoader();
-      return SyncRunDone(await service.syncNow());
+      return SyncRunDone(await service.syncNow(auto: auto));
     } on Object catch (error, stack) {
       _logError(error, stack);
       return const SyncRunFailed();

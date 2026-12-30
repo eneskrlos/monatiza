@@ -11,6 +11,7 @@ import 'package:monatiza/modules/receipts/data/mlkit_receipt_reader.dart';
 import 'package:monatiza/modules/receipts/data/photo_receipt_reader.dart';
 import 'package:monatiza/modules/receipts/data/product_catalog_lookup.dart';
 import 'package:monatiza/modules/receipts/data/receipt_preparer.dart';
+import 'package:monatiza/modules/receipts/data/receipt_duplicate_finder.dart';
 import 'package:monatiza/modules/receipts/data/receipt_qr_reader.dart';
 import 'package:monatiza/modules/receipts/data/receipt_repository_drift.dart';
 import 'package:monatiza/modules/receipts/data/sefaz_http_client.dart';
@@ -85,4 +86,10 @@ final receiptRepositoryProvider = FutureProvider<ReceiptRepository>((ref) async 
     deviceId: deviceId,
     userId: userId,
   );
+});
+
+/// Finds a possible duplicate of a receipt among the stored ones (T-28). Shared
+/// by the review screen and the manual-expense screen.
+final receiptDuplicateFinderProvider = Provider<ReceiptDuplicateFinder>((ref) {
+  return ReceiptDuplicateFinder(ref.watch(appDatabaseProvider));
 });

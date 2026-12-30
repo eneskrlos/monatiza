@@ -1,13 +1,17 @@
-/// A known peer: its device id and the (editable, local) display name.
-typedef SyncPeerInfo = ({String deviceId, String name});
+/// A known peer: its device id, the (editable, local) display name, and the
+/// ISO 8601 time of the last successful sync (null until the first one, T-26).
+typedef SyncPeerInfo = ({String deviceId, String name, String? lastSyncAt});
 
 /// Local bookkeeping of the paired peer(s) in `sync_peer` (RF-10, D-63). This
 /// is device-local, not synced, so it carries no HLC columns.
 abstract interface class SyncPeerStore {
-  /// Records a peer discovered and authenticated during a handshake (T-14). If
-  /// the peer is already known, its row is left untouched (so a name set in
-  /// Settings — T-17 — is never overwritten); otherwise it is inserted with a
-  /// provisional name equal to its device id.
+  /// Records a peer. Called both when a QR is scanned (provisional, pre-auth,
+  /// T-26) and when a handshake authenticates it (T-14). If the peer is already
+  /// known, its row is left untouched (so a name set in Settings — T-17 — is
+  /// never overwritten, and a second scan or the later handshake never
+  /// duplicates it); otherwise it is inserted with a provisional name equal to
+  /// its device id. Being listed does not authenticate the peer — the handshake
+  /// is still mandatory to exchange data.
   Future<void> recordPeer(String deviceId);
 
   /// The device ids of the known peers.
@@ -15,6 +19,15 @@ abstract interface class SyncPeerStore {
 
   /// The known peers with their (local, editable) display names (T-17).
   Future<List<SyncPeerInfo>> peers();
+
+  /// The known peers as a stream that re-emits whenever the table changes, so
+  /// the UI stays in step without a manual refresh (T-26, like T-23).
+  Stream<List<SyncPeerInfo>> watchPeers();
+
+  /// Marks a successful handshake + exchange with [deviceId] at [isoAt]
+  /// (ISO 8601). Creates the peer row if missing. Only bookkeeping for the
+  /// pairing status; it does not change the sync watermarks (T-26).
+  Future<void> markSynced(String deviceId, String isoAt);
 
   /// Sets the local display name of the peer [deviceId] (T-17, D-63/D-64). The
   /// name is device-local and not synced.

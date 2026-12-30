@@ -7,6 +7,7 @@ import 'package:monatiza/modules/sync/data/handshake.dart';
 import 'package:monatiza/modules/sync/data/sync_crypto.dart';
 import 'package:monatiza/modules/sync/data/sync_exchange.dart';
 import 'package:monatiza/modules/sync/data/sync_payload.dart';
+import 'package:monatiza/modules/sync/domain/lost_category_warning.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/domain/sync_exceptions.dart';
 import 'package:monatiza/modules/sync/domain/sync_peer_store.dart';
@@ -77,8 +78,9 @@ class SyncClient {
 
   /// Runs one incremental exchange over an established [session] (RF-10.4): push
   /// our newer rows, pull the peer's newer rows, merge them in a transaction and
-  /// advance the watermarks. Returns how many rows moved each way.
-  Future<({int pulled, int pushed})> exchange(
+  /// advance the watermarks. Returns how many rows moved each way and any
+  /// hand-picked categories a receipt merge could not keep (T-28, D7).
+  Future<({int pulled, int pushed, List<LostCategoryWarning> lost})> exchange(
     DiscoveredPeer peer,
     SecureSession session,
   ) async {
@@ -114,10 +116,17 @@ class SyncClient {
     final incoming =
         SyncPayload.fromJson((decoded['rows'] as Map).cast<String, Object?>());
 
-    await exchange.ingest(peerId, incoming);
+    final lost = await exchange.ingest(peerId, incoming);
     await exchange.markSent(peerId, outgoing);
+    // Record the successful round-trip for the pairing status (T-26). Pure
+    // bookkeeping; it does not touch the sync watermarks.
+    await _peerBook.markSynced(peerId, DateTime.now().toIso8601String());
 
-    return (pulled: incoming.rowCount, pushed: outgoing.rowCount);
+    return (
+      pulled: incoming.rowCount,
+      pushed: outgoing.rowCount,
+      lost: lost,
+    );
   }
 
   Future<String> _post(

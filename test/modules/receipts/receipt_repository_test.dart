@@ -114,6 +114,31 @@ void main() {
     expect(receipts.length, 2);
   });
 
+  test('normalizes the access key on save (T-28)', () async {
+    await repo.save(receipt(
+      accessKey: '3526 1212 abc3 4501 de35 6500 1000 0000 0111 2345 6781',
+      items: [item(code: '1')],
+    ));
+    final receipts = await db.select(db.receipts).get();
+    expect(receipts.single.accessKey,
+        '35261212ABC34501DE35650010000000011123456781');
+  });
+
+  test('detects a duplicate regardless of case and separators (T-28)', () async {
+    await repo.save(receipt(accessKey: 'ab-cd', items: [item(code: '1')]));
+    expect(
+      () => repo.save(receipt(accessKey: 'AB CD', items: [item(code: '2')])),
+      throwsA(isA<DuplicateReceiptException>()),
+    );
+  });
+
+  test('accessKeyExists reflects a stored (normalized) key (T-28)', () async {
+    await repo.save(receipt(accessKey: 'ab cd', items: [item(code: '1')]));
+    expect(await repo.accessKeyExists('AB-CD'), isTrue);
+    expect(await repo.accessKeyExists('other'), isFalse);
+    expect(await repo.accessKeyExists('  '), isFalse);
+  });
+
   test('writes product_catalog for coded, categorized lines', () async {
     await repo.save(receipt(
       accessKey: 'K',

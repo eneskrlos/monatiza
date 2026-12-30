@@ -63,4 +63,47 @@ void main() {
     await store.recordPeer('peer-1');
     expect((await store.peers()).single.name, 'Celular da Ana');
   });
+
+  test('a freshly recorded peer has no last_sync_at (T-26)', () async {
+    await store.recordPeer('peer-1');
+    expect((await store.peers()).single.lastSyncAt, isNull);
+  });
+
+  test('markSynced sets last_sync_at, creating the row if needed', () async {
+    await store.markSynced('peer-1', '2026-12-29T10:30:00');
+
+    final row = (await store.peers()).single;
+    expect(row.deviceId, 'peer-1');
+    expect(row.lastSyncAt, '2026-12-29T10:30:00');
+
+    // A later sync overwrites it with the newer time.
+    await store.markSynced('peer-1', '2026-12-29T12:00:00');
+    expect((await store.peers()).single.lastSyncAt, '2026-12-29T12:00:00');
+  });
+
+  test('markSynced keeps a name already set in Settings', () async {
+    await store.recordPeer('peer-1');
+    await store.rename('peer-1', 'Celular da Ana');
+
+    await store.markSynced('peer-1', '2026-12-29T10:30:00');
+
+    final row = (await store.peers()).single;
+    expect(row.name, 'Celular da Ana');
+    expect(row.lastSyncAt, '2026-12-29T10:30:00');
+  });
+
+  test('watchPeers emits the current peers and updates on change', () async {
+    final emissions = <List<String>>[];
+    final sub = store.watchPeers().listen(
+          (peers) => emissions.add([for (final p in peers) p.deviceId]),
+        );
+
+    await store.recordPeer('peer-1');
+    await store.recordPeer('peer-2');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await sub.cancel();
+
+    expect(emissions.first, isEmpty); // initial empty table
+    expect(emissions.last.toSet(), {'peer-1', 'peer-2'});
+  });
 }

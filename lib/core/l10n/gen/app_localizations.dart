@@ -577,6 +577,125 @@ abstract class AppLocalizations {
   /// **'Cód.: {code}'**
   String reviewItemCode(String code);
 
+  /// Banner/dialog title when the access key's check digit is invalid (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'A chave de acesso não confere (dígito verificador).'**
+  String get reviewKeyInvalid;
+
+  /// Explanation under the invalid-key banner (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Você pode corrigir a chave, escanear o QR do cupom ou salvar sem chave fiscal.'**
+  String get reviewKeyInvalidHelp;
+
+  /// Button to correct the access key by hand (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir'**
+  String get reviewKeyFix;
+
+  /// Button to re-scan the receipt QR to fix the access key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear QR'**
+  String get reviewKeyScan;
+
+  /// Header of the QR scanner opened to correct the access key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear QR da nota'**
+  String get reviewKeyScanTitle;
+
+  /// Title of the manual access-key correction dialog (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir chave de acesso'**
+  String get reviewKeyDialogTitle;
+
+  /// Label of the access-key field in the correction dialog (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave de acesso (44 caracteres)'**
+  String get reviewKeyField;
+
+  /// Confirm action to save the receipt with no fiscal key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar sem chave fiscal'**
+  String get reviewKeySaveWithout;
+
+  /// Confirmation shown after saving a receipt with no fiscal key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo sem chave fiscal.'**
+  String get reviewKeySavedWithout;
+
+  /// Shown when the re-scanned QR is not a usable NFC-e key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'QR inválido ou de outro ticket. A chave não foi alterada.'**
+  String get reviewKeyQrInvalid;
+
+  /// Confirmation when the scanned key's CNPJ differs from the ticket's (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Este QR parece ser de outro ticket. Usar esta chave mesmo assim?'**
+  String get reviewKeyOtherTicket;
+
+  /// Confirmation when the ticket has no CNPJ to compare against the scanned key (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'CNPJ da chave: {cnpj}. Usar esta chave?'**
+  String reviewKeyNoTicketCnpj(String cnpj);
+
+  /// Title of the possible-duplicate warning (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Possível compra duplicada'**
+  String get dupTitle;
+
+  /// Possible duplicate: no real time, no comercio (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}.'**
+  String dupFact(String total, String data);
+
+  /// Possible duplicate: with time, no comercio (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}, {hora}.'**
+  String dupFactTime(String total, String data, String hora);
+
+  /// Possible duplicate: no time, with comercio/description (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}: {comercio}.'**
+  String dupFactMerchant(String total, String data, String comercio);
+
+  /// Possible duplicate: with time and comercio/description (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma compra de {total} em {data}, {hora}: {comercio}.'**
+  String dupFactTimeMerchant(
+    String total,
+    String data,
+    String hora,
+    String comercio,
+  );
+
+  /// Appended when there is more than one possible duplicate (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{E mais 1 compra parecida.} other{E mais {n} compras parecidas.}}'**
+  String dupMore(int n);
+
+  /// Closing question of the possible-duplicate warning (T-28).
+  ///
+  /// In pt, this message translates to:
+  /// **'Deseja salvar mesmo assim?'**
+  String get dupQuestion;
+
   /// Label for the sum of the line totals (T-24).
   ///
   /// In pt, this message translates to:
@@ -883,6 +1002,120 @@ abstract class AppLocalizations {
   /// **'Atualize o app nos dois celulares para sincronizar.'**
   String get syncOutdated;
 
+  /// Shown after a sync when merging a duplicate ticket could not keep some hand-picked categories (T-28, D7). One line per affected ticket.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira: {merchant}, {date}.'**
+  String syncLostCategory(int n, String merchant, String date);
+
+  /// Like syncLostCategory but for a surviving receipt with no merchant (e.g. a manual note).
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira a compra de {date}.'**
+  String syncLostCategoryNoMerchant(int n, String date);
+
+  /// Title of the temporary T-26 sync diagnosis screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diagnóstico de sincronização'**
+  String get syncDiagTitle;
+
+  /// Button that runs the sync diagnosis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Executar diagnóstico'**
+  String get syncDiagRun;
+
+  /// Button that copies the diagnosis report (no secrets).
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar diagnóstico'**
+  String get syncDiagCopy;
+
+  /// Confirmation after copying the diagnosis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diagnóstico copiado.'**
+  String get syncDiagCopied;
+
+  /// Hint on the diagnosis screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Execute nos dois celulares, na mesma wifi.'**
+  String get syncDiagHint;
+
+  /// Shown when a sync is already running and the diagnosis cannot start.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização em andamento. Tente novamente em instantes.'**
+  String get syncDiagBusy;
+
+  /// Diagnosis stage: local network / IP.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede local e IP'**
+  String get syncDiagLocalNetwork;
+
+  /// Diagnosis stage: mDNS advertise.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncio na rede (mDNS)'**
+  String get syncDiagAdvertise;
+
+  /// Diagnosis stage: discovery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descoberta do outro celular'**
+  String get syncDiagDiscovery;
+
+  /// Diagnosis stage: IP/port resolution.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolução de IP/porta'**
+  String get syncDiagResolution;
+
+  /// Diagnosis stage: TCP connect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conexão TCP'**
+  String get syncDiagTcp;
+
+  /// Diagnosis stage: handshake.
+  ///
+  /// In pt, this message translates to:
+  /// **'Handshake'**
+  String get syncDiagHandshake;
+
+  /// Diagnosis stage: data exchange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troca de dados'**
+  String get syncDiagExchange;
+
+  /// Diagnosis stage status: pending.
+  ///
+  /// In pt, this message translates to:
+  /// **'pendente'**
+  String get syncDiagPending;
+
+  /// Diagnosis stage status: running.
+  ///
+  /// In pt, this message translates to:
+  /// **'em andamento'**
+  String get syncDiagRunning;
+
+  /// Diagnosis stage status: ok.
+  ///
+  /// In pt, this message translates to:
+  /// **'ok'**
+  String get syncDiagOk;
+
+  /// Diagnosis stage status: error.
+  ///
+  /// In pt, this message translates to:
+  /// **'erro'**
+  String get syncDiagError;
+
   /// Home button and action that exports the encrypted backup (RF-11).
   ///
   /// In pt, this message translates to:
@@ -984,6 +1217,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhum celular vinculado ainda.'**
   String get configNoPeers;
+
+  /// Paired (secret stored) but this phone generated the QR and is waiting for the other to scan it (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando o outro celular.'**
+  String get configPairingWaiting;
+
+  /// A peer is registered (this phone scanned the QR) but no sync has completed yet (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Vinculado, ainda não sincronizado.'**
+  String get configPairingLinkedNotSynced;
+
+  /// Shown after at least one successful sync, with the local date and time (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizado em {date}, {time}.'**
+  String configPairingSynced(String date, String time);
 
   /// Rename a linked phone.
   ///
