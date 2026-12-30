@@ -66,10 +66,15 @@ dígitos**, por lo que el patrón general pasa a ser:
 > - **NT 2025.001 (formato de la clave):** <https://www.nfe.fazenda.gov.br/PORTal/exibirArquivo.aspx?conteudo=5ZkvIZt10mQ%3D>
 >   (no se pudo abrir automáticamente — certificado TLS en el portal NF-e).
 >
-> **Pendiente:** **probar contra una clave alfanumérica real** (hasta ahora solo
-> se validó contra ejemplos inventados) y confirmar la **fecha de obligatoriedad**
-> del CNPJ alfanumérico (se menciona julio/2026). El código deja esta nota en
-> [`access_key.dart`](../../lib/modules/receipts/domain/access_key.dart).
+> **Pendiente (único ítem abierto de T-28, cerrada el 30/12/2026):** **probar
+> contra una clave alfanumérica real** (hasta ahora solo se validó contra claves
+> de ejemplo acordadas con Ernes, numéricas y alfanuméricas) y confirmar la
+> **fecha de obligatoriedad** del CNPJ alfanumérico (se menciona julio/2026). El
+> código deja esta nota en
+> [`access_key.dart`](../../lib/modules/receipts/domain/access_key.dart). Los
+> tres incrementos de T-28 (Inc 1 DV + alfanuméricas + corregir/escanear; Inc 2
+> aviso de duplicados sin clave fiscal; Inc 3 D7 fusión conserva categorías
+> manuales) quedaron **implementados y probados por Ernes en los dos celulares**.
 
 ### 3.2 Dígito verificador (módulo 11, versión alfanumérica)
 
