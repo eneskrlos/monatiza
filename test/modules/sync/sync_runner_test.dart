@@ -11,9 +11,16 @@ class _FakeService implements SyncSessionService {
   final SyncAttempt _attempt;
   int calls = 0;
 
+  bool? lastAuto;
+
   @override
-  Future<SyncAttempt> syncNow({Duration timeout = const Duration(seconds: 8)}) async {
+  Future<SyncAttempt> syncNow({
+    bool auto = false,
+    Duration timeout = const Duration(seconds: 20),
+    int maxAttempts = 3,
+  }) async {
     calls++;
+    lastAuto = auto;
     return _attempt;
   }
 }
@@ -31,6 +38,20 @@ void main() {
     expect(run, isA<SyncRunDone>());
     expect((run as SyncRunDone).attempt, isA<SyncConnected>());
     expect(service.calls, 1);
+    expect(service.lastAuto, isFalse); // manual run is not auto (no tie-break)
+  });
+
+  test('runAuto asks the service for an automatic run (tie-break applies)',
+      () async {
+    final service = _FakeService(const SyncNoPeerFound());
+    final runner = SyncRunner(
+      service: () async => service,
+      hasNetwork: () async => true,
+    );
+
+    await runner.runAuto();
+
+    expect(service.lastAuto, isTrue);
   });
 
   test('runAuto skips when there is no network and does not load the service',

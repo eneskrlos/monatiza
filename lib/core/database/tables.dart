@@ -183,6 +183,10 @@ class SyncPeers extends Table {
 
   TextColumn get lastHlcReceived => text().nullable()();
 
+  /// ISO 8601 of the last successful handshake + exchange with this peer; null
+  /// until the first one. Drives the pairing status shown in Settings (T-26).
+  TextColumn get lastSyncAt => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {deviceId};
 }

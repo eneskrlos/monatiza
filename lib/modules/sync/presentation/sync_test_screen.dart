@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:monatiza/core/l10n/gen/app_localizations.dart';
@@ -106,6 +107,11 @@ class _SyncTestScreenState extends ConsumerState<SyncTestScreen> {
                 FButton(
                   onPress: _run,
                   child: Text(l10n.syncButton),
+                ),
+                const SizedBox(height: 12),
+                FButton(
+                  onPress: () => context.push('/sincronizar-diagnostico'),
+                  child: Text(l10n.syncDiagTitle),
                 ),
               ],
             ],

@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- LAN sync (RF-10): HTTP channel between the two phones. With targetSdk
+         36 this also grants implicit local-network access; ACCESS_LOCAL_NETWORK
+         is only needed once the targetSdk that requires it is adopted (T-26). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Required by local_auth for biometric authentication (RF-08). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- Required by mobile_scanner to scan NFC-e QR codes (RF-01). -->

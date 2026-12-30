@@ -23,14 +23,48 @@ class MonatizaApp extends ConsumerStatefulWidget {
   ConsumerState<MonatizaApp> createState() => _MonatizaAppState();
 }
 
-class _MonatizaAppState extends ConsumerState<MonatizaApp> {
+class _MonatizaAppState extends ConsumerState<MonatizaApp>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Stay reachable for sync while the app is foregrounded and paired: bring
+    // the local server and mDNS advertisement up (a no-op when not paired).
+    // This is the fix behind T-26/D-76 — the peer's server used to be down when
+    // the other phone connected.
+    unawaited(ref.read(syncPresenceProvider).start());
     // Automatic background sync on app open (RF-10.6, T-17). Fire-and-forget so
     // it never blocks the UI; the runner itself skips when busy or without
     // network and logs any error, so nothing can be thrown here.
     unawaited(ref.read(syncRunnerProvider).runAuto());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    final presence = ref.read(syncPresenceProvider);
+    switch (state) {
+      case AppLifecycleState.resumed:
+        // Back in the foreground: (re-)advertise, in case the wifi/IP changed
+        // while away.
+        unawaited(presence.start());
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        // Leaving the foreground for real: release the socket and stop
+        // announcing. Not on `inactive`/`hidden` (notification shade, a
+        // permission dialog) — those must not take us off the air.
+        unawaited(presence.stop());
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        break;
+    }
   }
 
   @override

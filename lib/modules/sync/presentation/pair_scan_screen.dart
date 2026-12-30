@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
@@ -43,7 +45,13 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
     setState(() => _state = const AsyncValue.loading());
 
     try {
-      await ref.read(pairingServiceProvider).acceptScannedQr(raw);
+      final peerId = await ref.read(pairingServiceProvider).acceptScannedQr(raw);
+      // Register the peer provisionally so it shows as "Vinculado, ainda não
+      // sincronizado" from the start (T-26). Idempotent; not an authentication.
+      await ref.read(syncPeerStoreProvider).recordPeer(peerId);
+      // Now paired: go on the air immediately so the other phone can reach us,
+      // without having to reopen the app (T-26).
+      unawaited(ref.read(syncPresenceProvider).start());
       ref.invalidate(isPairedProvider);
       if (!mounted) return;
       setState(() => _state = const AsyncValue.data(null));

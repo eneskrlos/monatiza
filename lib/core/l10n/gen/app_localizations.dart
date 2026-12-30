@@ -1014,6 +1014,108 @@ abstract class AppLocalizations {
   /// **'Não foi possível manter {n} categoria(s) escolhida(s) à mão. Confira a compra de {date}.'**
   String syncLostCategoryNoMerchant(int n, String date);
 
+  /// Title of the temporary T-26 sync diagnosis screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diagnóstico de sincronização'**
+  String get syncDiagTitle;
+
+  /// Button that runs the sync diagnosis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Executar diagnóstico'**
+  String get syncDiagRun;
+
+  /// Button that copies the diagnosis report (no secrets).
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar diagnóstico'**
+  String get syncDiagCopy;
+
+  /// Confirmation after copying the diagnosis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diagnóstico copiado.'**
+  String get syncDiagCopied;
+
+  /// Hint on the diagnosis screen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Execute nos dois celulares, na mesma wifi.'**
+  String get syncDiagHint;
+
+  /// Shown when a sync is already running and the diagnosis cannot start.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização em andamento. Tente novamente em instantes.'**
+  String get syncDiagBusy;
+
+  /// Diagnosis stage: local network / IP.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede local e IP'**
+  String get syncDiagLocalNetwork;
+
+  /// Diagnosis stage: mDNS advertise.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncio na rede (mDNS)'**
+  String get syncDiagAdvertise;
+
+  /// Diagnosis stage: discovery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descoberta do outro celular'**
+  String get syncDiagDiscovery;
+
+  /// Diagnosis stage: IP/port resolution.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolução de IP/porta'**
+  String get syncDiagResolution;
+
+  /// Diagnosis stage: TCP connect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conexão TCP'**
+  String get syncDiagTcp;
+
+  /// Diagnosis stage: handshake.
+  ///
+  /// In pt, this message translates to:
+  /// **'Handshake'**
+  String get syncDiagHandshake;
+
+  /// Diagnosis stage: data exchange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troca de dados'**
+  String get syncDiagExchange;
+
+  /// Diagnosis stage status: pending.
+  ///
+  /// In pt, this message translates to:
+  /// **'pendente'**
+  String get syncDiagPending;
+
+  /// Diagnosis stage status: running.
+  ///
+  /// In pt, this message translates to:
+  /// **'em andamento'**
+  String get syncDiagRunning;
+
+  /// Diagnosis stage status: ok.
+  ///
+  /// In pt, this message translates to:
+  /// **'ok'**
+  String get syncDiagOk;
+
+  /// Diagnosis stage status: error.
+  ///
+  /// In pt, this message translates to:
+  /// **'erro'**
+  String get syncDiagError;
+
   /// Home button and action that exports the encrypted backup (RF-11).
   ///
   /// In pt, this message translates to:
@@ -1115,6 +1217,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhum celular vinculado ainda.'**
   String get configNoPeers;
+
+  /// Paired (secret stored) but this phone generated the QR and is waiting for the other to scan it (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando o outro celular.'**
+  String get configPairingWaiting;
+
+  /// A peer is registered (this phone scanned the QR) but no sync has completed yet (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Vinculado, ainda não sincronizado.'**
+  String get configPairingLinkedNotSynced;
+
+  /// Shown after at least one successful sync, with the local date and time (T-26).
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizado em {date}, {time}.'**
+  String configPairingSynced(String date, String time);
 
   /// Rename a linked phone.
   ///
