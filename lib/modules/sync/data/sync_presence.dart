@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:monatiza/core/sync/device_identity.dart';
 import 'package:monatiza/modules/sync/data/sync_server.dart';
 import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
@@ -85,7 +83,6 @@ class SyncPresence {
     _active = true;
     _networkTimer ??=
         Timer.periodic(_reannounceEvery, (_) => unawaited(_checkNetwork()));
-    debugPrint('[sync-presence] advertising on port $port');
   }
 
   /// Stops advertising and closes the server. Called on paused/detached and on
@@ -109,7 +106,6 @@ class SyncPresence {
     if (server == null || !server.isRunning || port == null) return;
     final deviceId = await _identity.getOrCreate();
     await _lan.advertise(port: port, deviceId: deviceId);
-    debugPrint('[sync-presence] network changed, re-advertising');
   }
 
   Future<String?> _localIp() async {

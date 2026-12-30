@@ -10,7 +10,8 @@ import 'package:monatiza/modules/sync/presentation/pairing_providers.dart';
 /// Temporary T-26 diagnosis screen: runs the LAN sync one stage at a time and
 /// shows pending / ok / error with the time and a short reason, so the cause of
 /// a failure is visible on the real phones. It never shows or copies secrets,
-/// keys, the QR content or expense data. Removed (or reworked) when T-26 closes.
+/// keys, the QR content or expense data (only IPs, host:port, row counts and
+/// error reasons). Kept as a troubleshooting tool after T-26.
 class SyncDiagnosticsScreen extends ConsumerStatefulWidget {
   const SyncDiagnosticsScreen({super.key});
 

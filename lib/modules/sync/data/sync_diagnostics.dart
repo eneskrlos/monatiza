@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:monatiza/core/sync/device_identity.dart';
 import 'package:monatiza/modules/sync/data/sync_client.dart';
 import 'package:monatiza/modules/sync/data/sync_presence.dart';
@@ -10,8 +8,9 @@ import 'package:monatiza/modules/sync/domain/pairing_secret_store.dart';
 import 'package:monatiza/modules/sync/domain/sync_discovery.dart';
 import 'package:monatiza/modules/sync/domain/sync_session.dart';
 
-/// The stages the T-26 diagnosis walks through, in order. Temporary: the
-/// detailed logs behind it are removed when the task closes.
+/// The stages the T-26 diagnosis walks through, in order. The screen is kept as
+/// a troubleshooting tool; the detailed `[sync-diag]` network logs that once
+/// backed it were removed when the task closed (everything shows on screen).
 enum DiagStage {
   localNetwork,
   advertise,
@@ -84,13 +83,11 @@ class SyncDiagnostics {
       if (ip == null) {
         steps[DiagStage.localNetwork] = steps[DiagStage.localNetwork]!
             ._with(DiagStatus.error, detail: 'sem IP local (wifi?)');
-        debugPrint('[sync-diag] no local IPv4');
         yield snapshot();
         return;
       }
       steps[DiagStage.localNetwork] =
           steps[DiagStage.localNetwork]!._with(DiagStatus.ok, detail: ip);
-      debugPrint('[sync-diag] local IP $ip');
       yield snapshot();
 
       // 2 — make sure the long-lived server and advertisement are up. Presence
@@ -106,14 +103,12 @@ class SyncDiagnostics {
       } catch (e) {
         steps[DiagStage.advertise] = steps[DiagStage.advertise]!
             ._with(DiagStatus.error, detail: _short(e));
-        debugPrint('[sync-diag] advertise error: $e');
         yield snapshot();
         return;
       }
       if (port == null) {
         steps[DiagStage.advertise] = steps[DiagStage.advertise]!
             ._with(DiagStatus.error, detail: 'servidor não ativo');
-        debugPrint('[sync-diag] presence not active');
         yield snapshot();
         return;
       }
@@ -160,7 +155,6 @@ class SyncDiagnostics {
           steps[DiagStage.resolution] = steps[DiagStage.resolution]!
               ._with(DiagStatus.error, detail: 'tempo esgotado');
         }
-        debugPrint('[sync-diag] discovery/resolution timeout');
         yield snapshot();
       }
       if (peer == null) return;
@@ -175,7 +169,6 @@ class SyncDiagnostics {
       } catch (e) {
         steps[DiagStage.tcp] =
             steps[DiagStage.tcp]!._with(DiagStatus.error, detail: _short(e));
-        debugPrint('[sync-diag] tcp error: $e');
         yield snapshot();
         return;
       }
@@ -199,7 +192,6 @@ class SyncDiagnostics {
       } catch (e) {
         steps[DiagStage.handshake] =
             steps[DiagStage.handshake]!._with(DiagStatus.error, detail: _short(e));
-        debugPrint('[sync-diag] handshake error: $e');
         yield snapshot();
         return;
       }
@@ -219,7 +211,6 @@ class SyncDiagnostics {
       } catch (e) {
         steps[DiagStage.exchange] =
             steps[DiagStage.exchange]!._with(DiagStatus.error, detail: _short(e));
-        debugPrint('[sync-diag] exchange error: $e');
       }
       yield snapshot();
     } finally {
